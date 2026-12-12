@@ -1184,3 +1184,84 @@ body.gate-locked { overflow: hidden; }
   #ai-chat-button { bottom: 74px !important; } /* don't overlap the bottom nav */
   #ai-chat-window { bottom: 142px !important; }
 }
+
+/* ===== BACKGROUND THEME ===== */
+
+/* 1) Whole site: soft colored glow + faint dot grid */
+body {
+  background:
+    radial-gradient(900px 520px at 6% -6%, rgba(79,70,229,0.13), transparent 60%),
+    radial-gradient(800px 520px at 98% 8%, rgba(13,148,136,0.12), transparent 60%),
+    radial-gradient(900px 600px at 50% 112%, rgba(244,114,182,0.10), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body.dark-mode {
+  background:
+    radial-gradient(900px 520px at 6% -6%, rgba(99,102,241,0.22), transparent 60%),
+    radial-gradient(800px 520px at 98% 8%, rgba(13,148,136,0.16), transparent 60%),
+    radial-gradient(900px 600px at 50% 112%, rgba(236,72,153,0.12), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(79,70,229,0.16) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 85%);
+}
+body.dark-mode::before {
+  background-image: radial-gradient(rgba(255,255,255,0.10) 1px, transparent 1px);
+}
+
+/* 2) Login / Register / Forgot / Reset password pages */
+body:has(.form-card) {
+  background:
+    radial-gradient(700px 500px at 12% 15%, rgba(255,255,255,0.16), transparent 60%),
+    radial-gradient(800px 600px at 90% 85%, rgba(45,212,191,0.40), transparent 60%),
+    linear-gradient(135deg, #241f5c 0%, #4f46e5 48%, #0d9488 100%);
+  background-attachment: fixed;
+}
+body:has(.form-card)::before {
+  background-image: radial-gradient(rgba(255,255,255,0.22) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+body:has(.form-card)::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  top: 12%;
+  right: 8%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.35), rgba(255,255,255,0.05) 70%);
+  filter: blur(2px);
+  animation: bgFloat 9s ease-in-out infinite;
+}
+@keyframes bgFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-28px) scale(1.06); }
+}
+body:has(.form-card) .form-card {
+  background: rgba(255,255,255,0.94);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,0.5);
+  box-shadow: 0 24px 70px rgba(15,12,60,0.35);
+  padding: 38px 34px;
+}
+body.dark-mode:has(.form-card) .form-card {
+  background: rgba(29,27,58,0.9);
+  border-color: rgba(255,255,255,0.12);
+}
+body:has(.form-card) footer { color: rgba(255,255,255,0.8); }
+@media (prefers-reduced-motion: reduce) {
+  body:has(.form-card)::after { animation: none; }
+}
