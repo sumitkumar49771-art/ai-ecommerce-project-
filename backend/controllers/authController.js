@@ -57,27 +57,12 @@ exports.loginUser = async (req, res) => {
     const user = await User.findOne({ email });
 
     if (user && (await user.matchPassword(password))) {
-      // Extra layer: even with the correct email + password, an admin
-      // account cannot log in unless this request came from a browser that
-      // already has the secret device key stored in localStorage. Nobody
-      // types this — it's set once (by the owner only) via the browser
-      // console and stays in that one browser. Any other laptop/phone/
-      // browser has no way to produce it, so admin login fails there no
-      // matter what credentials are entered. Regular "user" accounts are
-      // unaffected — this check only fires for role === "admin".
+      // Admin accounts sign in from the separate admin portal
+      // (admin-login.html), not from the customer login page.
       if (user.role === "admin") {
-        const requiredKey = process.env.ADMIN_DEVICE_KEY;
-        if (!requiredKey || deviceKey !== requiredKey) {
-          return res.status(401).json({ message: "Invalid email or password" });
-        }
-        // Device key already confirms this request came from the owner's
-        // own browser (the key is set once via console, never a visible
-        // field, and no other device can produce it). That's sufficient on
-        // its own, so admin login completes immediately here — no second
-        // "enter the code we emailed you" step. (An emailed-OTP step was
-        // tried, but Render's free tier blocks outbound SMTP, so that mail
-        // never arrives in production; re-add it if moving to a paid tier
-        // or an HTTP-based email API.)
+        return res
+          .status(401)
+          .json({ message: "Admins must sign in from the Admin Portal (admin-login.html)" });
       }
 
       res.json({
@@ -90,6 +75,133 @@ exports.loginUser = async (req, res) => {
     } else {
       res.status(401).json({ message: "Invalid email or password" });
     }
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Constant-time comparison of the browser's device key with ADMIN_DEVICE_KEY.
+// If the key is missing or shorter than 16 characters, admin login is disabled.
+function isValidDeviceKey(provided) {
+  const required = process.env.ADMIN_DEVICE_KEY;
+  if (!required || required.length < 16) {
+    console.warn("ADMIN_DEVICE_KEY is missing or shorter than 16 characters: admin login is disabled.");
+    return false;
+  }
+  if (typeof provided !== "string" || !provided) return false;
+  const a = crypto.createHash("sha256").update(provided).digest();
+  const b = crypto.createHash("sha256").update(required).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+// @route  POST /api/auth/admin-login
+// Separate sign-in for the Admin Portal. Only accounts with role "admin"
+// can pass, and ONLY from a browser that was authorised with the secret
+// device key (admin-device.html). Even with the right email and password,
+// any other browser or device is refused.
+exports.adminLogin = async (req, res) => {
+  try {
+    const { email, password, deviceKey } = req.body;
+    const fail = { message: "Invalid admin email or password" };
+
+    const user = await User.findOne({ email });
+    if (!user || user.role !== "admin" || !(await user.matchPassword(password))) {
+      return res.status(401).json(fail);
+    }
+
+    // The device key is always required (fails closed if it is not configured).
+    if (!isValidDeviceKey(deviceKey)) {
+      return res.status(401).json(fail);
+    }
+
+    res.json({
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      token: generateToken(user._id),
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @route  POST /api/auth/admin-forgot-password
+// Admin password reset, step 1. Works only from an authorised device (device
+// key) and only for admin accounts. The answer is always the same message, so
+// nobody can find out which emails exist.
+exports.adminForgotPassword = async (req, res) => {
+  try {
+    const { email, deviceKey } = req.body;
+    const genericMsg = {
+      message: "If this is an admin email and this device is authorised, a reset link has been sent.",
+    };
+
+    if (!isValidDeviceKey(deviceKey)) return res.json(genericMsg);
+    const user = await User.findOne({ email, role: "admin" });
+    if (!user) return res.json(genericMsg);
+
+    const rawToken = crypto.randomBytes(32).toString("hex");
+    user.resetPasswordToken = crypto.createHash("sha256").update(rawToken).digest("hex");
+    user.resetPasswordExpire = Date.now() + 15 * 60 * 1000; // 15 minutes
+    await user.save();
+
+    const base = (process.env.ADMIN_BASE_URL || process.env.FRONTEND_URL || "http://localhost:5000").replace(/\/+$/, "");
+    const resetUrl = base + "/admin-reset.html?token=" + rawToken;
+
+    // Local testing helper: print the link in the server window (never in production)
+    if (process.env.NODE_ENV !== "production") {
+      console.log("[DEV] Admin password reset link: " + resetUrl);
+    }
+
+    sendEmail({
+      to: user.email,
+      subject: "Reset your ShopAI admin password",
+      html: `
+        <p>Hi ${user.name},</p>
+        <p>An admin password reset was requested from your authorised device. This link expires in 15 minutes.</p>
+        <p><a href="${resetUrl}">${resetUrl}</a></p>
+        <p>If you did not request this, ignore this email. Your password stays the same.</p>
+      `,
+    }).catch((err) => console.error("Admin reset email failed:", err && err.message));
+
+    res.json(genericMsg);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @route  PUT /api/auth/admin-reset-password/:token
+// Admin password reset, step 2. Needs the device key too, and does NOT log
+// anyone in: the admin must sign in again from the Admin Portal.
+exports.adminResetPassword = async (req, res) => {
+  try {
+    const { password, deviceKey } = req.body;
+    const invalid = {
+      message: "This reset link is invalid or has expired, or this device is not authorised.",
+    };
+
+    if (!isValidDeviceKey(deviceKey)) return res.status(400).json(invalid);
+    if (!password || !STRONG_PASSWORD_REGEX.test(password)) {
+      return res.status(400).json({
+        message: "Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number",
+      });
+    }
+
+    const hashedToken = crypto.createHash("sha256").update(req.params.token).digest("hex");
+    const user = await User.findOne({
+      resetPasswordToken: hashedToken,
+      resetPasswordExpire: { $gt: Date.now() },
+      role: "admin",
+    });
+    if (!user) return res.status(400).json(invalid);
+
+    user.password = password; // pre-save hook hashes it
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    await user.save();
+
+    res.json({ message: "Password reset. Please sign in from the Admin Portal." });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -244,6 +356,8 @@ exports.forgotPassword = async (req, res) => {
     const genericMsg = { message: "If an account with that email exists, a reset link has been sent." };
 
     if (!user) return res.json(genericMsg);
+    // Admin accounts reset their password from the Admin Portal only.
+    if (user.role === "admin") return res.json(genericMsg);
 
     const rawToken = crypto.randomBytes(32).toString("hex");
     user.resetPasswordToken = crypto.createHash("sha256").update(rawToken).digest("hex");
@@ -287,7 +401,7 @@ exports.resetPassword = async (req, res) => {
       resetPasswordExpire: { $gt: Date.now() },
     });
 
-    if (!user) {
+    if (!user || user.role === "admin") {
       return res.status(400).json({ message: "This reset link is invalid or has expired. Please request a new one." });
     }
 

@@ -1,6 +1,6 @@
 // Guard: only logged-in admins can view this page
 if (!isLoggedIn() || !isAdmin()) {
-  window.location.href = "login.html";
+  window.location.href = "admin-login.html";
 }
 
 // Chart.js defaults — tuned for the light admin theme

@@ -34,7 +34,9 @@ async function apiRequest(endpoint, method = "GET", body = null, auth = false) {
       localStorage.removeItem("userName");
       localStorage.removeItem("userRole");
       if (!location.pathname.endsWith("login.html")) {
-        window.location.href = "login.html";
+        window.location.href = location.pathname.endsWith("admin.html")
+          ? "admin-login.html"
+          : "login.html";
       }
     }
     throw new Error(data.message || "Something went wrong");
@@ -50,7 +52,9 @@ function logout() {
   localStorage.removeItem("token");
   localStorage.removeItem("userName");
   localStorage.removeItem("userRole");
-  window.location.href = "index.html";
+  window.location.href = location.pathname.endsWith("admin.html")
+    ? "admin-login.html"
+    : "index.html";
 }
 
 function getUserName() {

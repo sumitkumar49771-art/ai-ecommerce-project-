@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Reset Admin Password - ShopAI</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="form-card">
+    <h2 style="margin-bottom:4px;">Reset admin password</h2>
+    <p class="form-note" style="margin:0 0 16px;">Choose a new password. After this you will sign in again from the Admin Portal.</p>
+    <div id="alert-box"></div>
+
+    <form id="reset-form">
+      <div class="form-group">
+        <label>New Password</label>
+        <input type="password" id="password" autocomplete="new-password" required minlength="8" />
+        <small class="form-hint">At least 8 characters, with an uppercase letter, a lowercase letter, and a number.</small>
+      </div>
+      <div class="form-group">
+        <label>Confirm New Password</label>
+        <input type="password" id="confirm" autocomplete="new-password" required minlength="8" />
+      </div>
+      <button class="btn" style="width:100%" type="submit" id="submit-btn">Reset password</button>
+    </form>
+
+    <p class="form-note" style="text-align:center;"><a href="admin-login.html">&larr; Back to Admin sign in</a></p>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    var STRONG = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+
+    document.getElementById("reset-form").addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var alertBox = document.getElementById("alert-box");
+      var btn = document.getElementById("submit-btn");
+      var password = document.getElementById("password").value;
+      var confirm = document.getElementById("confirm").value;
+      var token = new URLSearchParams(window.location.search).get("token");
+      var deviceKey = "";
+      try { deviceKey = localStorage.getItem("adminDeviceKey") || ""; } catch (e) {}
+
+      function fail(msg) { alertBox.innerHTML = '<div class="alert alert-error">' + msg + "</div>"; }
+
+      if (!token) return fail("Invalid or missing reset link. Please request a new one.");
+      if (!deviceKey) return fail("This device is not authorised. Authorise it first, then open the link again.");
+      if (password !== confirm) return fail("Passwords do not match.");
+      if (!STRONG.test(password)) return fail("Password must be at least 8 characters and include an uppercase letter, a lowercase letter, and a number.");
+
+      btn.disabled = true;
+      alertBox.innerHTML = "";
+      try {
+        await apiRequest("/auth/admin-reset-password/" + encodeURIComponent(token), "PUT", { password: password, deviceKey: deviceKey });
+        alertBox.innerHTML = '<div class="alert alert-success">Password reset. Redirecting to Admin sign in...</div>';
+        setTimeout(function () { window.location.href = "admin-login.html"; }, 1500);
+      } catch (err) {
+        fail(err.message);
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

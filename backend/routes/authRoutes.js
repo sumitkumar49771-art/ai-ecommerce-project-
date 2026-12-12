@@ -3,6 +3,9 @@ const router = express.Router();
 const {
   registerUser,
   loginUser,
+  adminLogin,
+  adminForgotPassword,
+  adminResetPassword,
   verifyAdminOtp,
   getProfile,
   getAllUsers,
@@ -18,6 +21,9 @@ const { protect, admin } = require("../middleware/authMiddleware");
 
 router.post("/register", registerUser);
 router.post("/login", loginUser);
+router.post("/admin-login", adminLogin);
+router.post("/admin-forgot-password", adminForgotPassword);
+router.put("/admin-reset-password/:token", adminResetPassword);
 router.post("/verify-admin-otp", verifyAdminOtp);
 router.post("/forgot-password", forgotPassword);
 router.put("/reset-password/:token", resetPassword);

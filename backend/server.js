@@ -76,6 +76,28 @@ const authLimiter = rateLimit({
 app.use("/api/auth/login", authLimiter);
 app.use("/api/auth/register", authLimiter);
 
+// Admin portal: stricter, only 10 failed attempts per 15 minutes
+const adminAuthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  message: { success: false, message: "Too many admin login attempts, please try again later." },
+});
+app.use("/api/auth/admin-login", adminAuthLimiter);
+
+// Admin password reset: max 5 requests per 15 minutes (all requests count)
+const adminResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: "Too many reset attempts, please try again later." },
+});
+app.use("/api/auth/admin-forgot-password", adminResetLimiter);
+app.use("/api/auth/admin-reset-password", adminResetLimiter);
+
 /* DATABASE */
 connectDB();
 
