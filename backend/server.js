@@ -39,6 +39,10 @@ const contactRoutes = require("./routes/contactRoutes");
 
 const app = express();
 
+// Render runs behind ONE proxy. Without this, every visitor looks like the same
+// IP, so rate limits (login attempts) would be shared by everyone.
+app.set("trust proxy", 1);
+
 /* ---------------------------------------------------------
    SECURITY & PERFORMANCE MIDDLEWARE (industrial best practice)
 --------------------------------------------------------- */
