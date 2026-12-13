@@ -1351,3 +1351,14 @@ html body.admin-auth .admin-badge {
   border-radius: 999px;
   margin-bottom: 14px;
 }
+
+/* ===== ADMIN THEME POLISH ===== */
+html body.admin-auth .form-group input:-webkit-autofill,
+html body.admin-auth .form-group input:-webkit-autofill:hover,
+html body.admin-auth .form-group input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #0b1220 inset;
+  -webkit-text-fill-color: #e2e8f0;
+  caret-color: #e2e8f0;
+  border-color: #243049;
+}
+html body.admin-auth .form-card > p.form-note:not([style*="center"]) { text-align: left; }
