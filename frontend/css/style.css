@@ -1265,3 +1265,89 @@ body:has(.form-card) footer { color: rgba(255,255,255,0.8); }
 @media (prefers-reduced-motion: reduce) {
   body:has(.form-card)::after { animation: none; }
 }
+
+/* ===== ADMIN CONSOLE THEME (dark, separate from the customer login) ===== */
+html body.admin-auth {
+  --primary: #10b981;
+  --primary-dark: #059669;
+  --card-bg: #0f172a;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --border: #243049;
+  min-height: 100vh;
+  background:
+    radial-gradient(700px 480px at 85% 8%, rgba(16,185,129,0.20), transparent 60%),
+    radial-gradient(800px 560px at 8% 95%, rgba(56,189,248,0.12), transparent 60%),
+    #070b14;
+  background-attachment: fixed;
+}
+html body.admin-auth::before {
+  background-image:
+    linear-gradient(rgba(148,163,184,0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 78%);
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 78%);
+}
+html body.admin-auth::after {
+  background: radial-gradient(circle at 30% 30%, rgba(16,185,129,0.38), rgba(16,185,129,0.04) 70%);
+  filter: blur(6px);
+}
+html body.admin-auth .form-card {
+  max-width: 430px;
+  background: rgba(15,23,42,0.86);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(148,163,184,0.18);
+  border-top: 3px solid #10b981;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+  color: #e2e8f0;
+}
+html body.admin-auth .form-card h2 { color: #f8fafc; }
+html body.admin-auth .form-group label { color: #cbd5e1; }
+html body.admin-auth .form-group input {
+  background: #0b1220;
+  border-color: #243049;
+  color: #e2e8f0;
+}
+html body.admin-auth .form-group input:focus {
+  outline: none;
+  border-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16,185,129,0.22);
+}
+html body.admin-auth .form-group input::placeholder { color: #64748b; }
+html body.admin-auth .form-note,
+html body.admin-auth .form-hint { color: #94a3b8; }
+html body.admin-auth .form-card a { color: #34d399; }
+html body.admin-auth .form-card a:hover { color: #6ee7b7; }
+html body.admin-auth .btn { background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+html body.admin-auth .btn:hover {
+  background: linear-gradient(135deg, #34d399, #10b981);
+  box-shadow: 0 10px 22px -8px rgba(16,185,129,0.6);
+}
+html body.admin-auth .alert-error {
+  background: rgba(239,68,68,0.12);
+  color: #fca5a5;
+  border: 1px solid rgba(239,68,68,0.3);
+}
+html body.admin-auth .alert-success {
+  background: rgba(16,185,129,0.12);
+  color: #6ee7b7;
+  border: 1px solid rgba(16,185,129,0.3);
+}
+html body.admin-auth .pw-toggle { color: #34d399; }
+html body.admin-auth .pw-toggle:hover { background: rgba(16,185,129,0.14); }
+html body.admin-auth .admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #34d399;
+  background: rgba(16,185,129,0.10);
+  border: 1px solid rgba(16,185,129,0.30);
+  padding: 5px 11px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
