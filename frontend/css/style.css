@@ -1390,3 +1390,9 @@ html body.admin-auth .form-card > p.form-note:not([style*="center"]) { text-alig
 #ai-chat-button:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(15,23,42,0.45); }
 #ai-chat-button svg { width: 30px; height: 30px; }
 .chat-header { background: linear-gradient(135deg, #0f172a, #1e3a8a); }
+
+/* All Categories menu: vertical list with readable text */
+.navbar-categories .all-categories-dropdown a:not(.all-cat) { display: block; color: var(--text); padding: 9px 16px; }
+.navbar-categories .all-categories-dropdown a:not(.all-cat):hover { color: var(--primary); background: var(--primary-light); }
+.navbar-categories .all-categories-dropdown a.active::after { display: none; }
+.all-categories-dropdown { background: var(--card-bg); }

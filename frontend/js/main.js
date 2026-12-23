@@ -137,7 +137,21 @@ function toggleAllCategoriesMenu(event) {
   if (!menu) return;
   const isOpen = menu.style.display === "block";
   menu.style.display = isOpen ? "none" : "block";
+  if (isOpen) return;
+  // The category row scrolls sideways, which would cut the menu off.
+  // Fixed positioning lets the menu open outside that row.
+  const r = event.currentTarget.getBoundingClientRect();
+  menu.style.position = "fixed";
+  menu.style.top = r.bottom + 8 + "px";
+  menu.style.left = r.left + "px";
+  menu.style.maxHeight = window.innerHeight - r.bottom - 24 + "px";
+  menu.style.overflowY = "auto";
 }
+
+window.addEventListener("scroll", () => {
+  const menu = document.getElementById("all-categories-dropdown");
+  if (menu) menu.style.display = "none";
+});
 
 document.addEventListener("click", (e) => {
   const menu = document.getElementById("all-categories-dropdown");
