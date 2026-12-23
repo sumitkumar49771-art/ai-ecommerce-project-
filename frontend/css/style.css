@@ -1362,3 +1362,31 @@ html body.admin-auth .form-group input:-webkit-autofill:focus {
   border-color: #243049;
 }
 html body.admin-auth .form-card > p.form-note:not([style*="center"]) { text-align: left; }
+
+/* ============ Professional banner & chatbot look ============ */
+:root { --navy: #0f172a; --navy-alt: #1e293b; }
+.hero-banner, body.dark-mode .hero-banner {
+  background: linear-gradient(120deg, #0f172a 0%, #172554 55%, #1e3a8a 100%);
+  color: #f8fafc;
+}
+.hero-banner-blob, body.dark-mode .hero-banner-blob { background: rgba(96,165,250,0.14); }
+.hero-banner-eyebrow, body.dark-mode .hero-banner-eyebrow { background: rgba(255,255,255,0.1); color: #7dd3fc; box-shadow: none; }
+.hero-banner-content h1, body.dark-mode .hero-banner-content h1 { color: #fff; }
+.hero-banner-content h1 .accent, body.dark-mode .hero-banner-content h1 .accent {
+  background: linear-gradient(135deg, #7dd3fc, #5eead4);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero-banner-content > p { opacity: 0.85; }
+.hero-banner-dot { background: #94a3b8; }
+.hero-banner-dot.active { background: #5eead4; }
+
+#ai-chat-button {
+  width: 60px; height: 60px; color: #fff;
+  background: linear-gradient(135deg, #1e3a8a, #0f766e);
+  border: 2px solid rgba(255,255,255,0.85);
+  box-shadow: 0 10px 25px rgba(15,23,42,0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+#ai-chat-button:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(15,23,42,0.45); }
+#ai-chat-button svg { width: 30px; height: 30px; }
+.chat-header { background: linear-gradient(135deg, #0f172a, #1e3a8a); }

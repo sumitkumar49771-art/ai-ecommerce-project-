@@ -348,10 +348,10 @@ function renderFooter() {
 function renderChatWidget() {
   const container = document.createElement("div");
   container.innerHTML = `
-    <button id="ai-chat-button">💬</button>
+    <button id="ai-chat-button" type="button" aria-label="Open AI Shopping Assistant" title="AI Shopping Assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="4"/><path d="M12 8V4.5M2 13v2M22 13v2M9.5 17h5"/><circle cx="12" cy="3.5" r="1"/><circle cx="9" cy="13" r="1" fill="currentColor"/><circle cx="15" cy="13" r="1" fill="currentColor"/></svg></button>
     <div id="ai-chat-window">
       <div class="chat-header">
-        <span>🤖 AI Shopping Assistant</span>
+        <span>AI Shopping Assistant</span>
         <span style="cursor:pointer" onclick="toggleChat()">✕</span>
       </div>
       <div class="chat-body" id="chat-body">
