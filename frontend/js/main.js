@@ -179,20 +179,35 @@ async function updateWishlistCount() {
 async function updateCartCount() {
   try {
     const cart = await apiRequest("/cart", "GET", null, true);
-    const totalQty = (cart.items || []).reduce((sum, i) => sum + i.quantity, 0);
-    [document.getElementById("cart-count"), document.getElementById("mobile-cart-count")].forEach((badge) => {
-      if (!badge) return;
-      if (totalQty > 0) {
-        badge.textContent = totalQty;
-        badge.style.display = "inline-block";
-      } else {
-        badge.style.display = "none";
-      }
-    });
+    setCartCount((cart.items || []).reduce((sum, i) => sum + i.quantity, 0));
   } catch (err) {
     // silently ignore — cart count is a non-critical UI enhancement
   }
 }
+
+function setCartCount(totalQty) {
+  [document.getElementById("cart-count"), document.getElementById("mobile-cart-count")].forEach((badge) => {
+    if (!badge) return;
+    badge.textContent = totalQty;
+    badge.style.display = totalQty > 0 ? "inline-block" : "none";
+  });
+}
+
+// Cart changes are sent one after another, so quick clicks cannot overwrite
+// each other while the screen updates straight away.
+let cartQueue = Promise.resolve();
+let cartPending = 0;
+function queueCartRequest(endpoint, method, body) {
+  cartPending++;
+  const request = cartQueue.then(() => apiRequest(endpoint, method, body, true)).finally(() => cartPending--);
+  cartQueue = request.catch(() => {});
+  return request;
+}
+
+// Warn if the page is being left while a change is still being saved
+window.addEventListener("beforeunload", (e) => {
+  if (cartPending) e.preventDefault();
+});
 
 // App-style bottom navigation bar shown only on small screens (see
 // .mobile-bottom-nav CSS media query). Always rendered in the DOM — CSS

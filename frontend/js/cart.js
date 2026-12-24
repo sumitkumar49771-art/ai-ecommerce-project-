@@ -1,3 +1,5 @@
+let cartData = null;
+
 async function loadCart() {
   const container = document.getElementById("cart-items");
   const summary = document.getElementById("cart-summary");
@@ -9,7 +11,17 @@ async function loadCart() {
   }
 
   try {
-    const cart = await apiRequest("/cart", "GET", null, true);
+    cartData = await apiRequest("/cart", "GET", null, true);
+    renderCart();
+  } catch (err) {
+    container.innerHTML = `<p>Could not load cart.</p>`;
+  }
+}
+
+function renderCart() {
+  const container = document.getElementById("cart-items");
+  const summary = document.getElementById("cart-summary");
+  const cart = cartData;
 
     if (!cart.items.length) {
       container.innerHTML = `
@@ -47,32 +59,41 @@ async function loadCart() {
     summary.innerHTML = `
       <h3>Order Summary</h3>
       <p style="margin:12px 0;">Total: <strong>₹${total}</strong></p>
-      <button class="btn" style="width:100%" onclick="window.location.href='checkout.html'">Proceed to Checkout</button>
+      <button class="btn" style="width:100%" onclick="goToCheckout()">Proceed to Checkout</button>
     `;
+}
+
+// Checkout must not open before the last quantity change is saved
+async function goToCheckout() {
+  await cartQueue;
+  window.location.href = "checkout.html";
+}
+
+// Redraw first, then save. If the server refuses, show the real cart again.
+async function saveCartChange(endpoint, method, body) {
+  renderCart();
+  setCartCount(cartData.items.reduce((sum, i) => sum + i.quantity, 0));
+  try {
+    await queueCartRequest(endpoint, method, body);
   } catch (err) {
-    container.innerHTML = `<p>Could not load cart.</p>`;
+    showToast(err.message, "error");
+    await cartQueue;
+    await loadCart();
+    updateCartCount();
   }
 }
 
-async function changeQty(productId, quantity) {
+function changeQty(productId, quantity) {
   if (quantity < 1) return removeItem(productId);
-  try {
-    await apiRequest(`/cart/${productId}`, "PUT", { quantity }, true);
-    loadCart();
-    updateCartCount();
-  } catch (err) {
-    showToast(err.message, "error");
-  }
+  const item = cartData.items.find((i) => i.product._id === productId);
+  if (!item) return;
+  item.quantity = quantity;
+  saveCartChange(`/cart/${productId}`, "PUT", { quantity });
 }
 
-async function removeItem(productId) {
-  try {
-    await apiRequest(`/cart/${productId}`, "DELETE", null, true);
-    loadCart();
-    updateCartCount();
-  } catch (err) {
-    showToast(err.message, "error");
-  }
+function removeItem(productId) {
+  cartData.items = cartData.items.filter((i) => i.product._id !== productId);
+  saveCartChange(`/cart/${productId}`, "DELETE");
 }
 
 const ORDER_STEPS = ["pending", "processing", "shipped", "delivered"];

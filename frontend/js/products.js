@@ -615,7 +615,13 @@ async function loadDeals() {
 /* ---------- HOME PAGE ---------- */
 async function loadHomePage() {
   renderCategoryChips();
-  await loadWishlistIds();
+  // Start the product requests together instead of one after another
+  const wishlistReady = loadWishlistIds();
+  const featuredRequest = apiRequest("/products?limit=24&sort=newest");
+  featuredRequest.catch(() => {}); // handled below
+  const recommendedRequest = isLoggedIn() ? apiRequest("/ai/recommendations", "GET", null, true) : null;
+  recommendedRequest?.catch(() => {});
+  await wishlistReady;
   loadDeals();
   loadRecentlyViewed();
   loadHomeSaleSection();
@@ -625,7 +631,7 @@ async function loadHomePage() {
   if (featuredBar) featuredBar.innerHTML = filterBarHtml("featured");
 
   try {
-    const data = await apiRequest("/products?limit=24&sort=newest");
+    const data = await featuredRequest;
     sectionRawData.featured = data.products;
     if (grid) renderFilteredSection("featured", "featured-grid", SECTION_FILTER_CONFIG.featured.emptyHtml);
   } catch (err) {
@@ -639,7 +645,7 @@ async function loadHomePage() {
       return;
     }
     try {
-      const data = await apiRequest("/ai/recommendations", "GET", null, true);
+      const data = await recommendedRequest;
       recGrid.innerHTML = data.recommendations.length
         ? data.recommendations.map(productCard).join("")
         : "<p>Browse a few products so our AI can learn your taste!</p>";
@@ -1048,13 +1054,17 @@ async function addToCartHandler(productId, event) {
     window.location.href = "login.html";
     return;
   }
+  // Show the result at once; the server is told in the background
+  const badge = document.getElementById("cart-count");
+  const shown = badge && badge.style.display !== "none" ? Number(badge.textContent) || 0 : 0;
+  setCartCount(shown + 1);
+  showToast("Added to cart!", "success");
+  flyToCartAnimation(event);
   try {
-    await apiRequest("/cart", "POST", { productId, quantity: 1 }, true);
-    showToast("Added to cart!", "success");
-    flyToCartAnimation(event);
-    updateCartCount();
+    await queueCartRequest("/cart", "POST", { productId, quantity: 1 });
   } catch (err) {
-    showToast(err.message, "error");
+    showToast(`Not added: ${err.message}`, "error");
+    updateCartCount();
   }
 }
 

@@ -14,6 +14,8 @@ const clearCache = () => {
 };
 
 function apiCache(req, res, next) {
+  // Cart changes do not alter anything that is cached
+  if (req.path === "/cart" || req.path.startsWith("/cart/")) return next();
   if (req.method !== "GET") {
     clearCache();
     res.on("finish", clearCache);

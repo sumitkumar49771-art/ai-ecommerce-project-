@@ -21,13 +21,17 @@ exports.addToCart = async (req, res) => {
   try {
     const { productId, quantity = 1 } = req.body;
     if (!isValidQty(quantity)) return res.status(400).json(badQty);
-    const product = await Product.findById(productId);
+    // Both lookups at the same time: one database wait instead of two
+    const [product, found] = await Promise.all([
+      Product.findById(productId).select("stock").lean(),
+      Cart.findOne({ user: req.user._id }),
+    ]);
     if (!product) return res.status(404).json({ message: "Product not found" });
 
-    let cart = await getValidCart(req.user._id);
-    if (!cart) cart = await Cart.create({ user: req.user._id, items: [] });
+    const cart = found || (await Cart.create({ user: req.user._id, items: [] }));
+    cart.items = cart.items.filter((i) => i.quantity > 0); // old bad lines cannot be saved
 
-    const existingItem = cart.items.find((i) => i.product._id.toString() === productId);
+    const existingItem = cart.items.find((i) => i.product.toString() === productId);
     const newQuantity = (existingItem?.quantity || 0) + quantity;
     if (!isValidQty(newQuantity)) return res.status(400).json(badQty);
     if (newQuantity > product.stock) {

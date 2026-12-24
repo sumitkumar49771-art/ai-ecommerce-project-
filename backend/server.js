@@ -22,6 +22,7 @@ const rateLimit = require("express-rate-limit");
 
 const connectDB = require("./config/db");
 const { notFound, errorHandler } = require("./middleware/errorMiddleware");
+const { apiCache } = require("./middleware/cacheMiddleware");
 
 const authRoutes = require("./routes/authRoutes");
 const productRoutes = require("./routes/productRoutes");
@@ -116,6 +117,7 @@ app.get("/api/health", (req, res) => {
 });
 
 /* API ROUTES */
+app.use("/api", apiCache);
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/cart", cartRoutes);
@@ -131,10 +133,10 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/contact", contactRoutes);
 
 /* STATIC FRONTEND */
-// Let browsers reuse CSS, JS and images for 1 hour; HTML is always rechecked.
+// Let browsers reuse CSS, JS and images for 10 minutes; HTML is always rechecked.
 app.use(
   express.static(path.join(__dirname, "../frontend"), {
-    maxAge: "1h",
+    maxAge: "10m",
     setHeaders: (res, filePath) => {
       if (filePath.endsWith(".html")) res.setHeader("Cache-Control", "no-cache");
     },
