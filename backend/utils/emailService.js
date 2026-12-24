@@ -8,6 +8,18 @@ const nodemailer = require("nodemailer");
 // actually delivers email in production. Free plan: 300 emails/day, no
 // card required. Set BREVO_API_KEY and BREVO_SENDER_EMAIL in the .env (and
 // in Render's Environment tab) to use it.
+// Retries temporary server errors (5xx, e.g. Cloudflare 522/525) up to 3 times.
+async function sendViaBrevoWithRetry(message) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await sendViaBrevo(message);
+    } catch (err) {
+      if (attempt >= 3 || !/Brevo API error 5\d\d/.test(err.message)) throw err;
+      await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+    }
+  }
+}
+
 async function sendViaBrevo({ to, subject, html }) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
@@ -63,7 +75,7 @@ async function sendViaSmtp({ to, subject, html }) {
 async function sendEmail({ to, subject, html }) {
   if (process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL) {
     try {
-      await sendViaBrevo({ to, subject, html });
+      await sendViaBrevoWithRetry({ to, subject, html });
       return { sent: true };
     } catch (err) {
       console.error(`[email] Brevo failed to send "${subject}" to ${to}:`, err.message);
