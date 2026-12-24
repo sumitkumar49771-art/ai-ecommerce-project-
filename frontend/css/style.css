@@ -1413,3 +1413,5 @@ html body.admin-auth { background: #0b1420; }
 body.dark-mode .btn-outline { color: #93bbf0; border-color: #93bbf0; }
 .nav-links a.btn { color: #fff; }
 .feature-item .feature-icon, .category-chips > * > :first-child { background: var(--primary-light) !important; }
+
+#nav-logo span { color: #f2b84b !important; }
