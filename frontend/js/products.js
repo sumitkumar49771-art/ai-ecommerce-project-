@@ -295,7 +295,7 @@ function productCard(p) {
   return `
     <a href="product-detail.html?id=${p._id}" class="product-card">
       <div class="product-img-wrap">
-        <img src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />
+        <img src="${esc(String(p.image).replace("w=800", "w=400"))}" loading="lazy" decoding="async" alt="${esc(p.name)}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />
         ${productBadge(p)}
         ${discountBadgeHtml(p)}
         ${

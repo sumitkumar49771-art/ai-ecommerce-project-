@@ -131,7 +131,15 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/contact", contactRoutes);
 
 /* STATIC FRONTEND */
-app.use(express.static(path.join(__dirname, "../frontend")));
+// Let browsers reuse CSS, JS and images for 1 hour; HTML is always rechecked.
+app.use(
+  express.static(path.join(__dirname, "../frontend"), {
+    maxAge: "1h",
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith(".html")) res.setHeader("Cache-Control", "no-cache");
+    },
+  })
+);
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/index.html"));
