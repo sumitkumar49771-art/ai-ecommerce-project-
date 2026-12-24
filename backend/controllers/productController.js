@@ -1,4 +1,5 @@
 const Product = require("../models/Product");
+const { pickSellerFields, checkProductInput } = require("../utils/productInput");
 const { getSimilarProducts } = require("../utils/aiRecommendation");
 
 // @route GET /api/products
@@ -124,7 +125,10 @@ exports.createProduct = async (req, res) => {
 // personal "My Products" dashboard and lets them edit/delete it later.
 exports.createMyProduct = async (req, res) => {
   try {
-    const payload = { ...req.body, seller: req.user._id };
+    const data = pickSellerFields(req.body);
+    const problem = data.price === undefined ? "Price is required" : checkProductInput(data);
+    if (problem) return res.status(400).json({ message: problem });
+    const payload = { ...data, seller: req.user._id };
     const product = await Product.create(payload);
     res.status(201).json(product);
   } catch (error) {
@@ -170,8 +174,10 @@ exports.updateProduct = async (req, res) => {
       return res.status(403).json({ message: "Not authorized to edit this product" });
     }
 
-    const payload = { ...req.body };
-    delete payload.seller; // a seller can't reassign their product to someone else
+    const payload = req.user.role === "admin" ? { ...req.body } : pickSellerFields(req.body);
+    delete payload.seller; // the owner of a listing never changes
+    const problem = checkProductInput(payload);
+    if (problem) return res.status(400).json({ message: problem });
 
     // findByIdAndUpdate skips the model's pre("save") hook, so if the
     // image URL field was left blank (e.g. after renaming the product),
@@ -182,7 +188,7 @@ exports.updateProduct = async (req, res) => {
       payload.image = await getRealProductImage(payload.name || existing.name, payload.category || existing.category);
     }
 
-    const product = await Product.findByIdAndUpdate(req.params.id, payload, { new: true });
+    const product = await Product.findByIdAndUpdate(req.params.id, payload, { returnDocument: "after", runValidators: true });
     res.json(product);
   } catch (error) {
     res.status(500).json({ message: error.message });

@@ -36,9 +36,9 @@ async function loadInvoice() {
 
       <div>
         <strong>Billed / Shipped To</strong>
-        <p>${order.shippingAddress?.fullName || ""} — ${order.shippingAddress?.phone || ""}</p>
-        <p>${order.shippingAddress?.address || ""}</p>
-        <p>${order.shippingAddress?.city || ""}, ${order.shippingAddress?.state || ""} - ${order.shippingAddress?.postalCode || ""}</p>
+        <p>${esc(order.shippingAddress?.fullName || "")} — ${esc(order.shippingAddress?.phone || "")}</p>
+        <p>${esc(order.shippingAddress?.address || "")}</p>
+        <p>${esc(order.shippingAddress?.city || "")}, ${esc(order.shippingAddress?.state || "")} - ${esc(order.shippingAddress?.postalCode || "")}</p>
       </div>
 
       <table>
@@ -50,7 +50,7 @@ async function loadInvoice() {
             .map(
               (i) => `
             <tr>
-              <td>${i.name}</td>
+              <td>${esc(i.name)}</td>
               <td>${i.quantity}</td>
               <td>₹${i.price}</td>
               <td>₹${i.price * i.quantity}</td>
@@ -63,12 +63,12 @@ async function loadInvoice() {
       <div style="margin-top:20px; max-width:280px; margin-left:auto;">
         <p style="display:flex; justify-content:space-between;"><span>Subtotal</span><span>₹${itemsSubtotal}</span></p>
         <p style="display:flex; justify-content:space-between;">
-          <span>Shipping${order.shippingZoneName ? ` (${order.shippingZoneName})` : ""}</span>
+          <span>Shipping${order.shippingZoneName ? ` (${esc(order.shippingZoneName)})` : ""}</span>
           <span>${order.shippingCost ? `₹${order.shippingCost}` : "FREE"}</span>
         </p>
         ${
           order.discountAmount
-            ? `<p style="display:flex; justify-content:space-between; color:var(--success);"><span>Discount${order.couponCode ? ` (${order.couponCode})` : ""}</span><span>-₹${order.discountAmount}</span></p>`
+            ? `<p style="display:flex; justify-content:space-between; color:var(--success);"><span>Discount${order.couponCode ? ` (${esc(order.couponCode)})` : ""}</span><span>-₹${order.discountAmount}</span></p>`
             : ""
         }
         <hr style="margin:10px 0; border-color:var(--border);" />
@@ -84,6 +84,6 @@ async function loadInvoice() {
       <p style="text-align:center; color:var(--muted); font-size:12px; margin-top:40px;">Thank you for shopping with ShopAI!</p>
     `;
   } catch (err) {
-    box.innerHTML = `<p>Could not load this invoice: ${err.message}</p>`;
+    box.innerHTML = `<p>Could not load this invoice: ${esc(err.message)}</p>`;
   }
 }

@@ -4,7 +4,7 @@ const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     description: { type: String, required: true },
-    price: { type: Number, required: true },
+    price: { type: Number, required: true, min: 0 },
     originalPrice: { type: Number }, // optional — set higher than price to show a genuine strikethrough discount
     category: { type: String, required: true, index: true },
     brand: { type: String, default: "", index: true },

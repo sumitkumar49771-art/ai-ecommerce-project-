@@ -295,7 +295,7 @@ function productCard(p) {
   return `
     <a href="product-detail.html?id=${p._id}" class="product-card">
       <div class="product-img-wrap">
-        <img src="${p.image}" alt="${p.name}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />
+        <img src="${esc(p.image)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />
         ${productBadge(p)}
         ${discountBadgeHtml(p)}
         ${
@@ -305,8 +305,8 @@ function productCard(p) {
         }
       </div>
       <div class="product-info">
-        <span class="product-cat">${p.category}</span>
-        <h3>${p.name}</h3>
+        <span class="product-cat">${esc(p.category)}</span>
+        <h3>${esc(p.name)}</h3>
         ${productDescSnippet(p)}
         <div class="product-rating">
           <span class="stars">${starRating(p.rating || 4)}</span>
@@ -379,7 +379,7 @@ async function toggleDetailWishlist(productId) {
    full filter bar without hitting the API on every change. */
 function filterBarHtml(prefix) {
   const catOptions = Object.keys(CATEGORY_ICONS)
-    .map((cat) => `<option value="${cat}">${cat}</option>`)
+    .map((cat) => `<option value="${esc(cat)}">${esc(cat)}</option>`)
     .join("");
   return `
     <div class="filter-bar">
@@ -793,7 +793,7 @@ async function handleSmartSearch(event) {
       if (data.noExactMatch) {
         interpretedBox.innerHTML = `<span class="ai-tag">🤖 No exact match for "${escapeHtml(query)}" — here are some popular picks you might like</span>`;
       } else {
-        interpretedBox.innerHTML = `<span class="ai-tag">🤖 AI understood: ${f.keywords.join(" ") || "any product"}${
+        interpretedBox.innerHTML = `<span class="ai-tag">🤖 AI understood: ${esc(f.keywords.join(" ") || "any product")}${
           f.minPrice ? ` | min ₹${f.minPrice}` : ""
         }${f.maxPrice ? ` | max ₹${f.maxPrice}` : ""}</span>`;
       }
@@ -815,7 +815,7 @@ async function handleSmartSearch(event) {
       }
     }
   } catch (err) {
-    resultBox.innerHTML = `<p>Search failed: ${err.message}</p>`;
+    resultBox.innerHTML = `<p>Search failed: ${esc(err.message)}</p>`;
   }
 }
 
@@ -838,14 +838,14 @@ async function loadProductDetail() {
 
     container.innerHTML = `
       <div style="display:flex; gap:32px; flex-wrap:wrap;">
-        <img src="${p.image}" style="width:320px; height:320px; object-fit:cover; border-radius:12px;" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />
+        <img src="${esc(p.image)}" style="width:320px; height:320px; object-fit:cover; border-radius:12px;" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />
         <div style="flex:1; min-width:260px;">
-          <span class="product-cat">${p.category}</span>
-          <h1>${p.name}</h1>
-          <p style="margin:12px 0; color:var(--muted);">${p.description}</p>
+          <span class="product-cat">${esc(p.category)}</span>
+          <h1>${esc(p.name)}</h1>
+          <p style="margin:12px 0; color:var(--muted);">${esc(p.description)}</p>
           <p class="product-price" style="font-size:26px;">₹${p.price}</p>
           <p style="margin:8px 0; color:var(--muted); font-size:14px;"><span class="stars">${starRating(p.rating)}</span> ${p.rating} (${p.numReviews} reviews) · ${p.stock} in stock</p>
-          <p style="margin:0 0 14px; font-size:13px; color:var(--muted);">Sold by <strong style="color:var(--text);">${p.seller ? p.seller.name : "ShopAI Retail"}</strong></p>
+          <p style="margin:0 0 14px; font-size:13px; color:var(--muted);">Sold by <strong style="color:var(--text);">${esc(p.seller ? p.seller.name : "ShopAI Retail")}</strong></p>
           <button class="btn" onclick="addToCartHandler('${p._id}', event)">Add to Cart</button>
           ${
             isLoggedIn()
@@ -891,8 +891,8 @@ async function loadDealScore(productId) {
     const style = DEAL_STYLES[deal.dealLabel] || DEAL_STYLES["Fair Price"];
     const priceDiffText =
       deal.pricePercentVsCategory <= 0
-        ? `${Math.abs(deal.pricePercentVsCategory)}% cheaper than the average ${deal.category} product (₹${deal.categoryAvgPrice})`
-        : `${deal.pricePercentVsCategory}% above the average ${deal.category} product (₹${deal.categoryAvgPrice})`;
+        ? `${Math.abs(deal.pricePercentVsCategory)}% cheaper than the average ${esc(deal.category)} product (₹${deal.categoryAvgPrice})`
+        : `${deal.pricePercentVsCategory}% above the average ${esc(deal.category)} product (₹${deal.categoryAvgPrice})`;
 
     panel.innerHTML = `
       <div class="deal-score-box" style="border-color:${style.color}22; background:${style.color}0d;">
@@ -977,10 +977,10 @@ function renderReviewsSection(productId, reviews) {
           (r) => `
       <div class="admin-card" style="margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>${r.user?.name || r.name || "Anonymous"}</strong>
+          <strong>${esc(r.user?.name || r.name || "Anonymous")}</strong>
           <span class="stars">${starRating(r.rating)}</span>
         </div>
-        <p style="margin:6px 0 0; color:var(--muted); font-size:14px;">${r.comment}</p>
+        <p style="margin:6px 0 0; color:var(--muted); font-size:14px;">${esc(r.comment)}</p>
         <p style="margin:4px 0 0; font-size:12px; color:var(--muted);">${new Date(r.createdAt).toLocaleDateString()}</p>
       </div>`
         )
@@ -1039,7 +1039,7 @@ async function submitReview(productId) {
     // shown near the price, and the reviews list, both stay in sync.
     loadProductDetail();
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 

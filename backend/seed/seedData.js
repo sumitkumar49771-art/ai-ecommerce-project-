@@ -1,4 +1,9 @@
 require("dotenv").config({ path: require("path").join(__dirname, "../.env") });
+// The default password is public, so a live site must set its own
+if (process.env.NODE_ENV === "production" && !process.env.SEED_ADMIN_PASSWORD) {
+  throw new Error("Set SEED_ADMIN_PASSWORD before seeding a production database");
+}
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || "Admin@123";
 const mongoose = require("mongoose");
 const connectDB = require("../config/db");
 const Product = require("../models/Product");
@@ -285,7 +290,7 @@ const seed = async () => {
   await User.create({
     name: "Admin User",
     email: "admin@example.com",
-    password: "Admin@123",
+    password: ADMIN_PASSWORD,
     role: "admin",
   });
 
@@ -321,7 +326,7 @@ const seed = async () => {
   // submit from a product page.
 
   console.log("✅ Seed data inserted successfully!");
-  console.log("   Admin login  -> admin@example.com / Admin@123");
+  console.log("   Admin login  -> admin@example.com / " + (process.env.SEED_ADMIN_PASSWORD ? "(your SEED_ADMIN_PASSWORD)" : "Admin@123") + "");
   console.log("   User login   -> user@example.com / User@1234");
   mongoose.connection.close();
 };

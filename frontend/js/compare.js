@@ -32,14 +32,14 @@ async function loadComparePage() {
   }
 
   const rows = [
-    { label: "Image", render: (p) => `<img src="${p.image}" style="width:80px; height:80px; object-fit:cover; border-radius:8px;" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />` },
-    { label: "Name", render: (p) => `<strong>${p.name}</strong>` },
+    { label: "Image", render: (p) => `<img src="${esc(p.image)}" style="width:80px; height:80px; object-fit:cover; border-radius:8px;" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />` },
+    { label: "Name", render: (p) => `<strong>${esc(p.name)}</strong>` },
     { label: "Price", render: (p) => priceHtml(p) },
-    { label: "Category", render: (p) => p.category },
-    { label: "Brand", render: (p) => p.brand || "—" },
+    { label: "Category", render: (p) => esc(p.category) },
+    { label: "Brand", render: (p) => esc(p.brand || "—") },
     { label: "Rating", render: (p) => `${starRating(p.rating || 0)} (${p.numReviews || 0})` },
     { label: "Stock", render: (p) => (p.stock > 0 ? `${p.stock} available` : `<span style="color:var(--danger);">Out of stock</span>`) },
-    { label: "Description", render: (p) => `<span style="font-size:13px; color:var(--muted);">${(p.description || "").slice(0, 140)}${(p.description || "").length > 140 ? "…" : ""}</span>` },
+    { label: "Description", render: (p) => `<span style="font-size:13px; color:var(--muted);">${esc((p.description || "").slice(0, 140))}${(p.description || "").length > 140 ? "…" : ""}</span>` },
     {
       label: "",
       render: (p) => `

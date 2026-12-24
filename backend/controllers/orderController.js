@@ -1,118 +1,121 @@
 const Order = require("../models/Order");
-const Cart = require("../models/Cart");
 const Product = require("../models/Product");
 const Coupon = require("../models/Coupon");
 const Settings = require("../models/Settings");
+const PaymentClaim = require("../models/PaymentClaim");
 const { getShippingQuote } = require("../utils/shippingCalculator");
 const { validateCoupon } = require("../utils/couponValidator");
-const { verifyRazorpaySignature, verifyCashfreePayment } = require("./paymentController");
-const razorpay = require("../config/razorpay");
-const { cashfreeRequest } = require("../config/cashfree");
+const { verifyRazorpayPayment, verifyCashfreePayment } = require("./paymentController");
+const { refundPayment } = require("../utils/refund");
+const { getValidCart } = require("../utils/cartItems");
+const { escapeHtml } = require("../utils/escapeHtml");
 const { sendEmail } = require("../utils/emailService");
+
+const GATEWAY_NAMES = { razorpay: "Razorpay", cashfree: "Cashfree" };
+// Orders that did not end in a sale are left out of revenue and earnings
+const NOT_A_SALE = ["cancelled", "returned"];
 
 // Small shared formatter for order confirmation / status update emails.
 function orderEmailHtml(order, heading, extraLine = "") {
   const itemsHtml = order.items
-    .map((i) => `<li>${i.name} × ${i.quantity} — ₹${i.price * i.quantity}</li>`)
+    .map((i) => `<li>${escapeHtml(i.name)} × ${i.quantity} — ₹${i.price * i.quantity}</li>`)
     .join("");
   return `
-    <h2>${heading}</h2>
+    <h2>${escapeHtml(heading)}</h2>
     <p>Order #${order._id.toString().slice(-6)}</p>
-    ${extraLine ? `<p>${extraLine}</p>` : ""}
+    ${extraLine ? `<p>${escapeHtml(extraLine)}</p>` : ""}
     <ul>${itemsHtml}</ul>
     <p><strong>Total: ₹${order.totalAmount}</strong></p>
     <p>Payment: ${order.paymentMethod}${order.isPaid ? " (Paid)" : " (Pending)"}</p>
-    <p>Shipping to: ${order.shippingAddress?.addressLine || ""}, ${order.shippingAddress?.city || ""}, ${order.shippingAddress?.state || ""} - ${order.shippingAddress?.pincode || ""}</p>
+    <p>Shipping to: ${escapeHtml(order.shippingAddress?.address)}, ${escapeHtml(order.shippingAddress?.city)}, ${escapeHtml(order.shippingAddress?.state)} - ${escapeHtml(order.shippingAddress?.postalCode)}</p>
   `;
 }
 
-// Shared refund helper — used by both the customer-initiated cancelOrder
-// route and the admin's updateOrderStatus route below. Mutates `order` in
-// place (status history + refund fields) but does not save() it; callers
-// are expected to save afterwards. Routes the refund to whichever gateway
-// actually processed the original payment.
-async function refundOrderPayment(order, { actor = "Order" } = {}) {
-  if (order.paymentGateway === "cashfree" && order.cashfreeOrderId) {
-    try {
-      const refund = await cashfreeRequest(`/orders/${order.cashfreeOrderId}/refunds`, {
-        method: "POST",
-        body: JSON.stringify({
-          refund_amount: Number(order.totalAmount.toFixed(2)),
-          refund_id: `refund_${order._id.toString().slice(-8)}_${Date.now()}`,
-        }),
-      });
-      order.cashfreeRefundId = refund.refund_id || refund.cf_refund_id;
-      order.refundStatus = "refunded";
-      order.refundAmount = order.totalAmount;
-      order.refundedAt = new Date();
-      order.statusHistory.push({
-        status: "cancelled",
-        note: `${actor} cancelled. ₹${order.totalAmount} refunded via Cashfree (refund id: ${order.cashfreeRefundId}).`,
-      });
-    } catch (err) {
-      order.refundStatus = "pending";
-      order.statusHistory.push({
-        status: "cancelled",
-        note: `${actor} cancelled, but the Cashfree refund call failed: ${err.message || err}. Needs manual follow-up.`,
-      });
-    }
+// Shared refund step for cancel and return. Updates `order` but does not save
+// it. A failed gateway call leaves refundStatus "pending", never "refunded".
+async function refundOrder(order, status, actor) {
+  if (order.paymentMethod === "COD") {
+    // Nothing to call online; the admin hands back the cash
+    order.refundStatus = "refunded";
+    order.refundAmount = order.totalAmount;
+    order.refundedAt = new Date();
+    order.statusHistory.push({ status, note: `${actor}. ₹${order.totalAmount} refund (COD — cash returned) recorded.` });
     return;
   }
-
-  if (order.razorpayPaymentId) {
-    try {
-      const refund = await razorpay.payments.refund(order.razorpayPaymentId, {
-        amount: Math.round(order.totalAmount * 100), // paise
-        speed: "optimum",
-      });
-      order.razorpayRefundId = refund.id;
-      order.refundStatus = "refunded";
-      order.refundAmount = order.totalAmount;
-      order.refundedAt = new Date();
-      order.statusHistory.push({
-        status: "cancelled",
-        note: `${actor} cancelled. ₹${order.totalAmount} refunded via Razorpay (refund id: ${refund.id}).`,
-      });
-    } catch (err) {
-      order.refundStatus = "pending";
-      order.statusHistory.push({
-        status: "cancelled",
-        note: `${actor} cancelled, but the Razorpay refund call failed: ${err?.error?.description || err.message || err}. Needs manual follow-up.`,
-      });
-    }
+  try {
+    const { gateway, refundId } = await refundPayment({
+      gateway: order.paymentGateway,
+      razorpayPaymentId: order.razorpayPaymentId,
+      cashfreeOrderId: order.cashfreeOrderId,
+      amount: order.totalAmount,
+    });
+    order[`${gateway}RefundId`] = refundId;
+    order.refundStatus = "refunded";
+    order.refundAmount = order.totalAmount;
+    order.refundedAt = new Date();
+    order.statusHistory.push({
+      status,
+      note: `${actor}. ₹${order.totalAmount} refunded via ${GATEWAY_NAMES[gateway]} (refund id: ${refundId}).`,
+    });
+  } catch (err) {
+    order.refundStatus = "pending";
+    order.statusHistory.push({
+      status,
+      note: `${actor}, but the refund call failed: ${err?.error?.description || err.message || err}. Needs manual follow-up.`,
+    });
   }
 }
 
+const restock = (items) =>
+  Promise.all(items.map((i) => Product.findByIdAndUpdate(i.product, { $inc: { stock: i.quantity } })));
+
+const fail = (message, status = 400) => Object.assign(new Error(message), { status });
+
 // @route POST /api/orders
 exports.placeOrder = async (req, res) => {
+  let payment = null; // set once a real online payment is verified and claimed
+  let claimId;
+  const reserved = [];
+  let couponReserved;
+  let order;
+  let cart;
+
   try {
-    const {
-      shippingAddress,
-      paymentMethod,
-      paymentGateway, // "razorpay" | "cashfree" — which gateway the frontend actually used
-      couponCode,
-      razorpayOrderId,
-      razorpayPaymentId,
-      razorpaySignature,
-      cashfreeOrderId,
-      cashfreePaymentId,
-    } = req.body;
+    const { shippingAddress, paymentGateway, couponCode } = req.body;
+    const paymentMethod = req.body.paymentMethod || "COD";
+    if (!["COD", "UPI", "Card"].includes(paymentMethod)) {
+      return res.status(400).json({ message: "Invalid payment method" });
+    }
+
+    if (paymentMethod !== "COD") {
+      const verify = paymentGateway === "cashfree" ? verifyCashfreePayment : verifyRazorpayPayment;
+      const verified = await verify(req.body, req.user._id);
+      if (!verified) {
+        return res.status(400).json({ message: "Payment verification failed. Please try again." });
+      }
+
+      // Same payment sent again: give back the order it already created
+      const existing = await Order.findOne({ [`${verified.gateway}OrderId`]: verified.orderId });
+      if (existing) {
+        if (existing.user.toString() === req.user._id.toString()) return res.json(existing);
+        return res.status(400).json({ message: "This payment has already been used." });
+      }
+      claimId = `${verified.gateway}:${verified.orderId}`;
+      try {
+        await PaymentClaim.create({ _id: claimId, user: req.user._id });
+      } catch (err) {
+        if (err.code !== 11000) throw err;
+        return res.status(409).json({ message: "This payment is already processed or in progress. Check My Orders." });
+      }
+      payment = verified;
+    }
 
     if (!shippingAddress || !shippingAddress.address || !shippingAddress.city || !shippingAddress.postalCode) {
-      return res.status(400).json({ message: "Complete shipping address is required" });
+      throw fail("Complete shipping address is required");
     }
 
-    const cart = await Cart.findOne({ user: req.user._id }).populate("items.product");
-    if (!cart || cart.items.length === 0) {
-      return res.status(400).json({ message: "Cart is empty" });
-    }
-
-    // Guard against out-of-stock items sneaking through to checkout
-    for (const i of cart.items) {
-      if (!i.product || i.product.stock < i.quantity) {
-        return res.status(400).json({ message: `${i.product?.name || "An item"} is out of stock` });
-      }
-    }
+    cart = await getValidCart(req.user._id);
+    if (!cart || cart.items.length === 0) throw fail("Cart is empty");
 
     const settings = await Settings.findOne().lean();
     const commissionRate = settings?.sellerCommissionRate ?? 10;
@@ -135,44 +138,56 @@ exports.placeOrder = async (req, res) => {
     });
 
     const itemsSubtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
-
     const { shippingCost, etaDays, zoneName } = await getShippingQuote(shippingAddress.city, itemsSubtotal);
 
     // Coupon is re-validated here server-side (never trust a discount amount sent from the client)
     let discountAmount = 0;
     let appliedCouponCode;
     if (couponCode) {
-      const result = await validateCoupon(couponCode, itemsSubtotal);
+      let result;
+      try {
+        result = await validateCoupon(couponCode, itemsSubtotal);
+      } catch (err) {
+        throw fail(err.message);
+      }
       discountAmount = result.discountAmount;
       appliedCouponCode = result.coupon.code;
     }
 
     const totalAmount = Math.max(0, itemsSubtotal + shippingCost - discountAmount);
 
-    // COD stays unpaid until delivery, as before. UPI/Card orders must come
-    // with a real, server-verified payment — we never trust an "isPaid" flag
-    // sent from the client. Which gateway to verify against depends on which
-    // one the frontend actually used (paymentGateway), defaulting to
-    // Razorpay for backward compatibility with older frontend builds.
-    let isPaid = false;
-    let verifiedCashfreePaymentId;
-    if (paymentMethod && paymentMethod !== "COD") {
-      if (paymentGateway === "cashfree") {
-        const result = await verifyCashfreePayment({ cashfreeOrderId });
-        if (!result.verified) {
-          return res.status(400).json({ message: "Payment verification failed. Please try again." });
-        }
-        verifiedCashfreePaymentId = result.cashfreePaymentId;
-      } else {
-        const verified = verifyRazorpaySignature({ razorpayOrderId, razorpayPaymentId, razorpaySignature });
-        if (!verified) {
-          return res.status(400).json({ message: "Payment verification failed. Please try again." });
-        }
-      }
-      isPaid = true;
+    if (payment && Math.round(payment.amount * 100) !== Math.round(totalAmount * 100)) {
+      throw fail("Your cart or price changed after payment");
     }
 
-    const order = await Order.create({
+    // Take stock one product at a time, only if enough is left
+    for (const i of items) {
+      const updated = await Product.findOneAndUpdate(
+        { _id: i.product, stock: { $gte: i.quantity } },
+        { $inc: { stock: -i.quantity } }
+      );
+      if (!updated) throw fail(`${i.name} is out of stock`);
+      reserved.push(i);
+    }
+
+    if (appliedCouponCode) {
+      const coupon = await Coupon.findOneAndUpdate(
+        {
+          code: appliedCouponCode,
+          $or: [
+            { usageLimit: null },
+            { usageLimit: 0 },
+            { $expr: { $lt: ["$usedCount", "$usageLimit"] } },
+          ],
+        },
+        { $inc: { usedCount: 1 } }
+      );
+      if (!coupon) throw fail("This coupon has reached its usage limit.");
+      couponReserved = appliedCouponCode;
+    }
+
+    const isPaid = !!payment;
+    order = await Order.create({
       user: req.user._id,
       items,
       itemsSubtotal,
@@ -183,42 +198,57 @@ exports.placeOrder = async (req, res) => {
       discountAmount,
       totalAmount,
       shippingAddress,
-      paymentMethod: paymentMethod || "COD",
+      paymentMethod,
       isPaid,
       paidAt: isPaid ? new Date() : undefined,
-      paymentGateway: isPaid ? (paymentGateway === "cashfree" ? "cashfree" : "razorpay") : undefined,
-      razorpayOrderId: isPaid && paymentGateway !== "cashfree" ? razorpayOrderId : undefined,
-      razorpayPaymentId: isPaid && paymentGateway !== "cashfree" ? razorpayPaymentId : undefined,
-      razorpaySignature: isPaid && paymentGateway !== "cashfree" ? razorpaySignature : undefined,
-      cashfreeOrderId: isPaid && paymentGateway === "cashfree" ? cashfreeOrderId : undefined,
-      cashfreePaymentId: isPaid && paymentGateway === "cashfree" ? verifiedCashfreePaymentId : undefined,
+      paymentGateway: payment?.gateway,
+      ...(payment && {
+        [`${payment.gateway}OrderId`]: payment.orderId,
+        [`${payment.gateway}PaymentId`]: payment.paymentId,
+      }),
+      razorpaySignature: payment?.gateway === "razorpay" ? req.body.razorpaySignature : undefined,
       statusHistory: [{ status: "pending", note: "Order placed successfully" }],
     });
-
-    if (appliedCouponCode) {
-      await Coupon.findOneAndUpdate({ code: appliedCouponCode }, { $inc: { usedCount: 1 } });
-    }
-
-    // Decrement stock
-    await Promise.all(
-      items.map((i) => Product.findByIdAndUpdate(i.product, { $inc: { stock: -i.quantity } }))
-    );
-
-    cart.items = [];
-    await cart.save();
-
-    // Fire-and-forget: don't make the customer wait on email delivery, and
-    // don't fail the order if the email bounces or isn't configured yet.
-    sendEmail({
-      to: req.user.email,
-      subject: `Order Confirmed — #${order._id.toString().slice(-6)}`,
-      html: orderEmailHtml(order, `Thanks for your order, ${req.user.name}!`, "We've received your order and it's now being processed."),
-    }).catch(() => {});
-
-    res.status(201).json(order);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    // Undo everything, and send the money back if it was already taken
+    await restock(reserved).catch((e) => console.error("Restock failed:", e));
+    if (couponReserved) {
+      await Coupon.updateOne({ code: couponReserved }, { $inc: { usedCount: -1 } }).catch(() => {});
+    }
+    let message = error.message;
+    if (payment) {
+      let note;
+      try {
+        const { refundId } = await refundPayment({
+          gateway: payment.gateway,
+          razorpayPaymentId: payment.paymentId,
+          cashfreeOrderId: payment.orderId,
+          amount: payment.amount,
+        });
+        note = `Order failed (${error.message}). Refunded ₹${payment.amount}, refund id ${refundId}.`;
+        message += `. Your payment of ₹${payment.amount} has been refunded.`;
+      } catch (refundError) {
+        note = `Order failed (${error.message}). REFUND FAILED for ₹${payment.amount}: ${refundError.message}`;
+        message += `. Refund could not be started, please contact support with reference ${payment.orderId}.`;
+      }
+      console.error(claimId, note);
+      await PaymentClaim.updateOne({ _id: claimId }, { note }).catch(() => {});
+    }
+    return res.status(error.status || 500).json({ message });
   }
+
+  // The order exists now, so a failure below must not undo or refund it
+  cart.items = [];
+  await cart.save().catch((e) => console.error("Could not clear cart:", e));
+
+  // Fire-and-forget: don't make the customer wait on email delivery
+  sendEmail({
+    to: req.user.email,
+    subject: `Order Confirmed — #${order._id.toString().slice(-6)}`,
+    html: orderEmailHtml(order, `Thanks for your order, ${req.user.name}!`, "We've received your order and it's now being processed."),
+  }).catch(() => {});
+
+  res.status(201).json(order);
 };
 
 // @route GET /api/orders/my
@@ -257,38 +287,32 @@ exports.cancelOrder = async (req, res) => {
       return res.status(403).json({ message: "Not authorized to cancel this order" });
     }
 
-    if (!["pending", "processing"].includes(order.status)) {
+    // Atomic switch, so two clicks can never refund or restock twice
+    const cancelled = await Order.findOneAndUpdate(
+      { _id: order._id, status: { $in: ["pending", "processing"] } },
+      { $set: { status: "cancelled" } },
+      { returnDocument: "after" }
+    );
+    if (!cancelled) {
       return res.status(400).json({ message: `Order already ${order.status}, cannot be cancelled` });
     }
 
-    order.status = "cancelled";
-    order.cancelReason = req.body.reason || "Cancelled by customer";
-    order.statusHistory.push({ status: "cancelled", note: order.cancelReason });
-
-    // Real refund: if this order was actually paid online (Razorpay or
-    // Cashfree), refund it automatically the moment it's cancelled — the
-    // customer already paid, so cancelling shouldn't leave their money
-    // stuck waiting for a separate return/refund step. COD orders were
-    // never charged through a gateway, so there is nothing to refund.
-    if (order.paymentMethod !== "COD" && order.isPaid) {
-      await refundOrderPayment(order, { actor: "Order" });
+    cancelled.cancelReason = req.body.reason || "Cancelled by customer";
+    cancelled.statusHistory.push({ status: "cancelled", note: cancelled.cancelReason });
+    if (cancelled.paymentMethod !== "COD" && cancelled.isPaid) {
+      await refundOrder(cancelled, "cancelled", "Order cancelled");
     }
-
-    await order.save();
-
-    // Restock the cancelled items
-    await Promise.all(
-      order.items.map((i) => Product.findByIdAndUpdate(i.product, { $inc: { stock: i.quantity } }))
-    );
+    await cancelled.save();
+    await restock(cancelled.items);
 
     // Notify the customer that their cancellation went through
     sendEmail({
       to: req.user.email,
-      subject: `Order Cancelled — #${order._id.toString().slice(-6)}`,
-      html: orderEmailHtml(order, "Your order was cancelled", order.cancelReason),
+      subject: `Order Cancelled — #${cancelled._id.toString().slice(-6)}`,
+      html: orderEmailHtml(cancelled, "Your order was cancelled", cancelled.cancelReason),
     }).catch(() => {});
 
-    res.json(order);
+    res.json(cancelled);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -333,73 +357,28 @@ exports.requestReturn = async (req, res) => {
 // @route PUT /api/orders/:id/return-decision (admin — approve or reject a return request)
 exports.decideReturn = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id);
-    if (!order) return res.status(404).json({ message: "Order not found" });
-
-    if (order.returnStatus !== "requested") {
-      return res.status(400).json({ message: "No pending return request for this order" });
-    }
-
     const { decision, note } = req.body; // decision: "approve" | "reject"
     if (!["approve", "reject"].includes(decision)) {
       return res.status(400).json({ message: "Decision must be 'approve' or 'reject'" });
     }
 
-    if (decision === "approve") {
-      order.returnStatus = "approved";
-      order.status = "returned";
-      order.returnDecisionAt = new Date();
-      order.returnDecisionNote = note || "";
+    const approve = decision === "approve";
+    // Atomic switch, so a return can only be decided (and refunded) once
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, returnStatus: "requested", status: "delivered" },
+      { $set: approve ? { returnStatus: "approved", status: "returned" } : { returnStatus: "rejected" } },
+      { returnDocument: "after" }
+    );
+    if (!order) return res.status(400).json({ message: "No pending return request for this order" });
 
-      // Real refund: if this order was actually paid online via Razorpay
-      // (UPI/Card), call Razorpay's Refunds API for real — no simulation.
-      // COD orders were never charged through a gateway, so there is
-      // nothing to call; the admin is expected to hand back the cash and
-      // this just records that the refund is complete on our side.
-      if (order.paymentMethod !== "COD" && order.isPaid && order.razorpayPaymentId) {
-        try {
-          const refund = await razorpay.payments.refund(order.razorpayPaymentId, {
-            amount: Math.round(order.totalAmount * 100), // paise
-            speed: "optimum",
-          });
-          order.razorpayRefundId = refund.id;
-          order.refundStatus = "refunded";
-          order.refundAmount = order.totalAmount;
-          order.refundedAt = new Date();
-          order.statusHistory.push({
-            status: "returned",
-            note: `Return approved by admin. ₹${order.totalAmount} refunded via Razorpay (refund id: ${refund.id}).`,
-          });
-        } catch (err) {
-          // Gateway call failed — do NOT claim the money was refunded.
-          // Leave it pending so the admin can see it needs manual follow-up.
-          order.refundStatus = "pending";
-          order.statusHistory.push({
-            status: "returned",
-            note: `Return approved, but the Razorpay refund call failed: ${err.message || err}. Needs manual follow-up.`,
-          });
-        }
-      } else {
-        // COD order — nothing was collected online, so mark as refunded
-        // once the admin has physically returned the cash.
-        order.refundStatus = "refunded";
-        order.refundAmount = order.totalAmount;
-        order.refundedAt = new Date();
-        order.statusHistory.push({
-          status: "returned",
-          note: `Return approved by admin. ₹${order.totalAmount} refund (COD — cash returned) recorded.`,
-        });
-      }
+    order.returnDecisionAt = new Date();
+    order.returnDecisionNote = note || "";
 
-      // Restock the returned items
-      await Promise.all(
-        order.items.map((i) => Product.findByIdAndUpdate(i.product, { $inc: { stock: i.quantity } }))
-      );
+    if (approve) {
+      await refundOrder(order, "returned", "Return approved by admin");
+      await restock(order.items);
     } else {
-      order.returnStatus = "rejected";
       order.refundStatus = "not_applicable";
-      order.returnDecisionAt = new Date();
-      order.returnDecisionNote = note || "";
       order.statusHistory.push({
         status: order.status,
         note: `Return request rejected by admin${note ? `: ${note}` : ""}`,
@@ -426,12 +405,24 @@ exports.getAllOrders = async (req, res) => {
 // @route PUT /api/orders/:id/status (admin)
 exports.updateOrderStatus = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id);
-    if (!order) return res.status(404).json({ message: "Order not found" });
-
     const { status } = req.body;
-    const wasAlreadyCancelledOrReturned = ["cancelled", "returned"].includes(order.status);
-    order.status = status || order.status;
+    // "returned" only happens through the return-decision route
+    if (!["pending", "processing", "shipped", "delivered", "cancelled"].includes(status)) {
+      return res.status(400).json({ message: "Invalid status" });
+    }
+
+    // Cancelled and returned orders are final
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, status: { $nin: NOT_A_SALE } },
+      { $set: { status } },
+      { returnDocument: "after" }
+    );
+    if (!order) {
+      const exists = await Order.exists({ _id: req.params.id });
+      return exists
+        ? res.status(400).json({ message: "A cancelled or returned order cannot be changed" })
+        : res.status(404).json({ message: "Order not found" });
+    }
 
     const STATUS_UPDATE_NOTES = {
       pending: "Order confirmed and awaiting processing.",
@@ -439,33 +430,12 @@ exports.updateOrderStatus = async (req, res) => {
       shipped: "Order has been handed over to the courier partner.",
       delivered: "Order has been delivered successfully.",
     };
-    order.statusHistory.push({
-      status: order.status,
-      note: STATUS_UPDATE_NOTES[order.status] || "Order status updated by our team.",
-    });
+    order.statusHistory.push({ status, note: STATUS_UPDATE_NOTES[status] || "Order status updated by our team." });
     if (status === "delivered") order.isPaid = true;
 
-    // Admin manually cancelling an order (e.g. out of stock, fraud check)
-    // needs the exact same real refund + restock treatment as a
-    // customer-initiated cancel — the customer already paid either way.
-    if (status === "cancelled" && !wasAlreadyCancelledOrReturned) {
-      if (order.paymentMethod !== "COD" && order.isPaid) {
-        await refundOrderPayment(order, { actor: "Cancelled by admin." });
-      } else if (order.isPaid) {
-        // COD order already marked paid — nothing to call online, just record it.
-        order.refundStatus = "refunded";
-        order.refundAmount = order.totalAmount;
-        order.refundedAt = new Date();
-        order.statusHistory.push({
-          status: "cancelled",
-          note: `Cancelled by admin. ₹${order.totalAmount} refund (COD — cash returned) recorded.`,
-        });
-      }
-
-      // Restock the cancelled items
-      await Promise.all(
-        order.items.map((i) => Product.findByIdAndUpdate(i.product, { $inc: { stock: i.quantity } }))
-      );
+    if (status === "cancelled") {
+      if (order.isPaid) await refundOrder(order, "cancelled", "Cancelled by admin");
+      await restock(order.items);
     }
 
     await order.save();
@@ -500,7 +470,7 @@ exports.getAnalytics = async (req, res) => {
     const [statusBreakdown, revenueByDay, topCategories, topSellingProducts, totals, commissionTotals] = await Promise.all([
       Order.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
       Order.aggregate([
-        { $match: { createdAt: { $gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } } },
+        { $match: { status: { $nin: NOT_A_SALE }, createdAt: { $gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } } },
         {
           $group: {
             _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
@@ -511,6 +481,7 @@ exports.getAnalytics = async (req, res) => {
         { $sort: { _id: 1 } },
       ]),
       Order.aggregate([
+        { $match: { status: { $nin: NOT_A_SALE } } },
         { $unwind: "$items" },
         {
           $lookup: {
@@ -533,6 +504,7 @@ exports.getAnalytics = async (req, res) => {
       ]),
       // Top Selling Products — by units sold, across all orders
       Order.aggregate([
+        { $match: { status: { $nin: NOT_A_SALE } } },
         { $unwind: "$items" },
         {
           $group: {
@@ -546,13 +518,13 @@ exports.getAnalytics = async (req, res) => {
         { $limit: 5 },
       ]),
       Order.aggregate([
-        { $match: { status: { $ne: "cancelled" } } },
+        { $match: { status: { $nin: NOT_A_SALE } } },
         { $group: { _id: null, totalRevenue: { $sum: "$totalAmount" }, totalOrders: { $sum: 1 } } },
       ]),
       // Platform commission earned from marketplace sellers' items (items with a
       // seller set). This is the "cut" the platform keeps on every third-party sale.
       Order.aggregate([
-        { $match: { status: { $ne: "cancelled" } } },
+        { $match: { status: { $nin: NOT_A_SALE } } },
         { $unwind: "$items" },
         { $match: { "items.seller": { $ne: null } } },
         {
@@ -593,7 +565,7 @@ exports.getSellerEarnings = async (req, res) => {
 
     const [summary, recentSales] = await Promise.all([
       Order.aggregate([
-        { $match: { status: { $ne: "cancelled" } } },
+        { $match: { status: { $nin: NOT_A_SALE } } },
         { $unwind: "$items" },
         { $match: { "items.seller": sellerId } },
         {

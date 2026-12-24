@@ -69,10 +69,21 @@ function isAdmin() {
   return getUserRole() === "admin";
 }
 
+// Escapes any value before it is put into innerHTML, so text typed by a user
+// is shown as text and never runs as HTML or script.
+function esc(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Escapes a string for safe interpolation inside an inline HTML event
 // handler's JS string literal (e.g. onerror="...('${escJs(name)}')")
 function escJs(str) {
-  return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+  return esc(String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\r?\n/g, " ")).replace(/\\&#39;/g, "\\'");
 }
 
 // Category styling — mirrors backend/utils/imagePlaceholder.js so the

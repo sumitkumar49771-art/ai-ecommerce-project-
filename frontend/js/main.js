@@ -261,7 +261,7 @@ function renderSearchSuggestions(suggestions, query) {
   if (!box) return;
 
   if (!suggestions.length) {
-    box.innerHTML = `<div class="search-suggestion-empty">No matches for "${query}" — press Enter for AI smart search instead.</div>`;
+    box.innerHTML = `<div class="search-suggestion-empty">No matches for "${esc(query)}" — press Enter for AI smart search instead.</div>`;
     box.style.display = "block";
     return;
   }
@@ -270,10 +270,10 @@ function renderSearchSuggestions(suggestions, query) {
     .map(
       (p) => `
       <a href="product-detail.html?id=${p._id}" class="search-suggestion-item">
-        <img src="${p.image}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />
+        <img src="${esc(p.image)}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');" />
         <div>
-          <div class="ss-name">${p.name}</div>
-          <div class="ss-meta">${p.category} · ₹${p.price}</div>
+          <div class="ss-name">${esc(p.name)}</div>
+          <div class="ss-meta">${esc(p.category)} · ₹${p.price}</div>
         </div>
       </a>`
     )
@@ -618,9 +618,9 @@ function syncStoreBranding(settings) {
 
   const contactEl = document.getElementById("footer-contact-info");
   if (contactEl && (settings.supportPhone || settings.supportEmail)) {
-    contactEl.innerHTML = `${settings.supportPhone || ""}${
+    contactEl.innerHTML = `${esc(settings.supportPhone || "")}${
       settings.supportPhone && settings.supportEmail ? "<br/>" : ""
-    }${settings.supportEmail || ""}`;
+    }${esc(settings.supportEmail || "")}`;
   }
 }
 
