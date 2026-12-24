@@ -1436,3 +1436,29 @@ body.dark-mode .hero-banner-cta .btn:not(.btn-outline-light) { background: #f2b8
 body.dark-mode .site-footer { background: #070c18; color: #a5b4cc; }
 body.dark-mode #ai-chat-button, body.dark-mode .chat-header { background: #1d3b80; }
 body.dark-mode:has(.form-card) { background: linear-gradient(135deg, #0a1020, #172a57); }
+
+/* ============ Moving background glow ============ */
+html body:not(.admin-auth)::before {
+  content: "";
+  display: block !important;
+  position: fixed;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(59,130,246,0.22), transparent 30%),
+    radial-gradient(circle at 80% 25%, rgba(242,184,75,0.16), transparent 26%),
+    radial-gradient(circle at 65% 80%, rgba(139,92,246,0.18), transparent 32%),
+    radial-gradient(circle at 15% 85%, rgba(20,184,166,0.14), transparent 28%);
+  -webkit-mask-image: none;
+  mask-image: none;
+  animation: bg-drift 14s ease-in-out infinite alternate;
+}
+@keyframes bg-drift {
+  from { transform: translate3d(-6%, -4%, 0) scale(1); }
+  50%  { transform: translate3d(5%, 3%, 0) scale(1.12); }
+  to   { transform: translate3d(-3%, 6%, 0) scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body:not(.admin-auth)::before { animation: none; }
+}
