@@ -5,10 +5,10 @@
     ".pw-wrap{position:relative}" +
     ".pw-wrap input{padding-right:64px}" +
     ".pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;" +
-    "background:transparent;color:#4f46e5;font-size:12px;font-weight:600;cursor:pointer;" +
+    "background:transparent;color:#1f5fbf;font-size:12px;font-weight:600;cursor:pointer;" +
     "padding:6px 8px;border-radius:6px}" +
-    ".pw-toggle:hover{background:rgba(79,70,229,.1)}" +
-    "body.dark-mode .pw-toggle{color:#a5b4fc}";
+    ".pw-toggle:hover{background:rgba(31,95,191,.1)}" +
+    "body.dark-mode .pw-toggle{color:#93bbf0}";
   var st = document.createElement("style");
   st.textContent = css;
   document.head.appendChild(st);

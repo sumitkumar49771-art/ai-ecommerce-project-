@@ -3,7 +3,7 @@ const HERO_SLIDES = [
   {
     tag: "electronics,gadgets", eyebrow: "Top Electronics Deals", heading: "Gadgets that", accent: "keep you ahead",
     sub: "Headphones, smart watches, speakers and more — curated by AI.",
-    grad: "linear-gradient(160deg, #ffffff, #e9e3fc)",
+    grad: "linear-gradient(160deg, #ffffff, #e4eaf2)",
     img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80",
     svg: `<svg viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -11,22 +11,22 @@ const HERO_SLIDES = [
           <stop offset="0%" stop-color="#a78bfa"/><stop offset="100%" stop-color="#ec4899"/>
         </linearGradient>
         <linearGradient id="body1" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#2b2640"/><stop offset="100%" stop-color="#181425"/>
+          <stop offset="0%" stop-color="#263445"/><stop offset="100%" stop-color="#131b26"/>
         </linearGradient>
       </defs>
       <ellipse cx="160" cy="272" rx="120" ry="14" fill="#4c1d95" opacity="0.12"/>
       <path d="M52 78 h164 a10 10 0 0 1 10 10 v110 a10 10 0 0 1 -10 10 H52 a10 10 0 0 1 -10 -10 V88 a10 10 0 0 1 10 -10 Z" fill="url(#body1)"/>
       <rect x="58" y="86" width="152" height="106" rx="4" fill="url(#scr1)"/>
-      <path d="M28 208 h228 l-14 20 a14 14 0 0 1 -11 6 H53 a14 14 0 0 1 -11 -6 Z" fill="#332d4d"/>
-      <rect x="18" y="214" width="46" height="58" rx="15" fill="#15121f"/>
-      <rect x="26" y="224" width="30" height="38" rx="8" fill="#3b3556"/>
-      <rect x="34" y="216" width="14" height="6" rx="2" fill="#15121f"/>
-      <rect x="150" y="214" width="76" height="52" rx="14" fill="#f4f1fb" stroke="#ded7f3" stroke-width="2"/>
-      <circle cx="176" cy="240" r="12" fill="#fff" stroke="#ded7f3" stroke-width="2"/>
-      <circle cx="202" cy="240" r="12" fill="#fff" stroke="#ded7f3" stroke-width="2"/>
-      <rect x="246" y="66" width="58" height="122" rx="16" fill="#15121f"/>
+      <path d="M28 208 h228 l-14 20 a14 14 0 0 1 -11 6 H53 a14 14 0 0 1 -11 -6 Z" fill="#2b3a4d"/>
+      <rect x="18" y="214" width="46" height="58" rx="15" fill="#101720"/>
+      <rect x="26" y="224" width="30" height="38" rx="8" fill="#334457"/>
+      <rect x="34" y="216" width="14" height="6" rx="2" fill="#101720"/>
+      <rect x="150" y="214" width="76" height="52" rx="14" fill="#f3f5f8" stroke="#d8e0e9" stroke-width="2"/>
+      <circle cx="176" cy="240" r="12" fill="#fff" stroke="#d8e0e9" stroke-width="2"/>
+      <circle cx="202" cy="240" r="12" fill="#fff" stroke="#d8e0e9" stroke-width="2"/>
+      <rect x="246" y="66" width="58" height="122" rx="16" fill="#101720"/>
       <rect x="251" y="74" width="48" height="98" rx="8" fill="url(#scr1)"/>
-      <circle cx="275" cy="180" r="3" fill="#4b4468"/>
+      <circle cx="275" cy="180" r="3" fill="#46586d"/>
     </svg>`,
   },
   {

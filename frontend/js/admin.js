@@ -582,7 +582,7 @@ function renderRevenueChart(revenueByDay) {
 }
 
 function renderStatusChart(statusBreakdown) {
-  const colors = { pending: "#f59e0b", processing: "#6366f1", shipped: "#2563eb", delivered: "#16a34a", cancelled: "#dc2626" };
+  const colors = { pending: "#f59e0b", processing: "#7aa7e0", shipped: "#2563eb", delivered: "#16a34a", cancelled: "#dc2626" };
   ["chart-status", "chart-status-2"].forEach((canvasId) => {
     const ctx = document.getElementById(canvasId);
     if (!ctx) return;
@@ -627,7 +627,7 @@ function renderCategoryPie(topCategories) {
   destroyChart("categories-pie");
   const ctx = document.getElementById("chart-categories-pie");
   if (!ctx) return;
-  const palette = ["#2563eb", "#16a34a", "#f59e0b", "#6366f1", "#dc2626", "#06b6d4"];
+  const palette = ["#2563eb", "#16a34a", "#f59e0b", "#102a43", "#dc2626", "#06b6d4"];
   chartInstances["categories-pie"] = new Chart(ctx, {
     type: "pie",
     data: {
@@ -666,7 +666,7 @@ function renderCustomerGrowthChart() {
         {
           label: "Total Users",
           data: cumulative,
-          backgroundColor: "#6366f1",
+          backgroundColor: "#1f5fbf",
           borderRadius: 4,
         },
       ],
