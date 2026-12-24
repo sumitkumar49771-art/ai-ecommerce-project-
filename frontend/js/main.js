@@ -63,7 +63,7 @@ async function renderNavbar() {
       <div id="search-suggestions" class="search-suggestions" style="display:none;"></div>
     </div>
     <div class="nav-links">
-      <a href="#" onclick="toggleDarkMode(); return false;" title="Toggle dark mode" id="dark-mode-toggle">🌙</a>
+      <a href="#" onclick="toggleDarkMode(); return false;" title="Toggle dark mode" id="dark-mode-toggle"></a>
       ${
         loggedIn
           ? `<a href="wishlist.html">♡ Wishlist <span class="badge" id="wishlist-count" style="display:none;">0</span></a>`
@@ -72,7 +72,7 @@ async function renderNavbar() {
       <a href="cart.html">🛒 Cart <span class="badge" id="cart-count" style="display:none;">0</span></a>
       ${
         loggedIn
-          ? `<a href="sell.html">🏷 Sell</a>
+          ? `<a href="sell.html">${ICON_SELL} Sell</a>
              <a href="orders.html">👤 My Orders</a>
              ${isAdmin() ? `<a href="admin.html" class="badge">⚙ Admin</a>` : ""}
              <a href="#" onclick="logout()" class="btn btn-outline">Logout</a>`
@@ -220,7 +220,7 @@ function renderMobileNav() {
   const items = [
     { href: "index.html", icon: "🏠", label: "Home" },
     { href: "products.html", icon: "🔍", label: "Search" },
-    ...(loggedIn ? [{ href: "sell.html", icon: "🏷", label: "Sell" }] : []),
+    ...(loggedIn ? [{ href: "sell.html", icon: ICON_SELL, label: "Sell" }] : []),
     { href: "cart.html", icon: "🛒", label: "Cart", badgeId: "mobile-cart-count" },
     loggedIn
       ? { href: "wishlist.html", icon: "♡", label: "Wishlist" }
@@ -684,11 +684,19 @@ function startSaleCountdown(elementId, endTimeIso) {
 }
 
 /* ---------------- DARK MODE ---------------- */
+// Line icons for the navbar; they take the text colour of the link.
+function navIcon(paths) {
+  return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+const ICON_SUN = navIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+const ICON_MOON = navIcon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>');
+const ICON_SELL = navIcon('<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9c0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/>');
+
 function applyDarkModePreference() {
   const isDark = localStorage.getItem("darkMode") === "true";
   document.body.classList.toggle("dark-mode", isDark);
   const toggleBtn = document.getElementById("dark-mode-toggle");
-  if (toggleBtn) toggleBtn.textContent = isDark ? "☀️" : "🌙";
+  if (toggleBtn) toggleBtn.innerHTML = isDark ? ICON_SUN : ICON_MOON;
 }
 
 function toggleDarkMode() {
@@ -696,7 +704,7 @@ function toggleDarkMode() {
   document.body.classList.toggle("dark-mode", isDark);
   localStorage.setItem("darkMode", String(isDark));
   const toggleBtn = document.getElementById("dark-mode-toggle");
-  if (toggleBtn) toggleBtn.textContent = isDark ? "☀️" : "🌙";
+  if (toggleBtn) toggleBtn.innerHTML = isDark ? ICON_SUN : ICON_MOON;
 }
 
 document.addEventListener("DOMContentLoaded", () => {

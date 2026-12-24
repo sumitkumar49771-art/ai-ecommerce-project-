@@ -1415,3 +1415,22 @@ body.dark-mode .btn-outline { color: #93bbf0; border-color: #93bbf0; }
 .feature-item .feature-icon, .category-chips > * > :first-child { background: var(--primary-light) !important; }
 
 #nav-logo span { color: #f2b84b !important; }
+
+/* ============ Dark mode: neutral graphite ============ */
+body.dark-mode {
+  --bg: #111315;
+  --card-bg: #1a1d21;
+  --card-bg-alt: #22262c;
+  --text: #e6e8eb;
+  --muted: #9ba3ad;
+  --border: #2e333a;
+  --primary-light: #232a36;
+}
+body.dark-mode .topbar { background: #0c0e10; }
+body.dark-mode .navbar, body.dark-mode .navbar-categories { background: #16191d; border-color: #2e333a; }
+body.dark-mode .hero-banner { background: linear-gradient(120deg, #1a1e24, #222a35); border: 1px solid #2e333a; }
+body.dark-mode .hero-banner-blob { background: rgba(255,255,255,0.03); }
+body.dark-mode .hero-banner-eyebrow { color: #c9ced6; }
+body.dark-mode .site-footer { background: #0c0e10; color: #9ba3ad; }
+body.dark-mode #ai-chat-button, body.dark-mode .chat-header { background: #22262c; }
+body.dark-mode:has(.form-card) { background: #111315; }
