@@ -8,6 +8,7 @@ const ChatLog = require("../models/ChatLog");
 exports.getProductAnalytics = async (req, res) => {
   try {
     const sales = await Order.aggregate([
+      { $match: { status: { $nin: ["cancelled", "returned"] } } },
       { $unwind: "$items" },
       {
         $group: {

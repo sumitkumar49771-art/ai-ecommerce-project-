@@ -4,7 +4,7 @@ const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     description: { type: String, required: true },
-    price: { type: Number, required: true },
+    price: { type: Number, required: true, min: 0 },
     originalPrice: { type: Number }, // optional — set higher than price to show a genuine strikethrough discount
     category: { type: String, required: true, index: true },
     brand: { type: String, default: "", index: true },
@@ -34,7 +34,7 @@ productSchema.index({ name: "text", description: "text", tags: "text", category:
 // isn't possible (no internet, no match found), fall back to an accurate,
 // on-brand placeholder card instead of leaving the image blank or pointing
 // at a "keyword-guessing" image service that can return an unrelated photo.
-productSchema.pre("save", async function (next) {
+productSchema.pre("save", async function () {
   if (!this.image) {
     try {
       const { getRealProductImage } = require("../utils/imageMatcher");
@@ -44,7 +44,6 @@ productSchema.pre("save", async function (next) {
       this.image = generatePlaceholderImage(this.name, this.category);
     }
   }
-  next();
 });
 
 module.exports = mongoose.model("Product", productSchema);

@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const razorpay = require("../config/razorpay");
 const { isConfigured: cashfreeConfigured, cashfreeRequest, CASHFREE_ENV } = require("../config/cashfree");
-const Cart = require("../models/Cart");
+const { getValidCart } = require("../utils/cartItems");
 const { getShippingQuote } = require("../utils/shippingCalculator");
 const { validateCoupon } = require("../utils/couponValidator");
 
@@ -9,9 +9,15 @@ const { validateCoupon } = require("../utils/couponValidator");
 // used by both the Razorpay and Cashfree order-creation routes below (never
 // trust an amount sent by the client).
 async function computeCartTotal(req) {
-  const cart = await Cart.findOne({ user: req.user._id }).populate("items.product");
+  const cart = await getValidCart(req.user._id);
   if (!cart || cart.items.length === 0) {
     const err = new Error("Cart is empty");
+    err.status = 400;
+    throw err;
+  }
+  const short = cart.items.find((i) => i.product.stock < i.quantity);
+  if (short) {
+    const err = new Error(`${short.product.name} is out of stock`);
     err.status = 400;
     throw err;
   }
@@ -24,7 +30,9 @@ async function computeCartTotal(req) {
       const result = await validateCoupon(req.body.couponCode, itemsSubtotal);
       discountAmount = result.discountAmount;
     } catch (err) {
-      // invalid coupon at this stage just means no discount, checkout will re-validate again
+      // stop before any money is taken
+      err.status = 400;
+      throw err;
     }
   }
   return Math.max(0, itemsSubtotal + shippingCost - discountAmount);
@@ -49,6 +57,7 @@ exports.createRazorpayOrder = async (req, res) => {
       amount: Math.round(totalAmount * 100), // Razorpay expects paise
       currency: "INR",
       receipt: `rcpt_${Date.now()}`,
+      notes: { userId: req.user._id.toString() },
     });
 
     res.json({
@@ -66,16 +75,23 @@ exports.createRazorpayOrder = async (req, res) => {
   }
 };
 
-// Shared helper — verifies the HMAC-SHA256 signature Razorpay sends back
-// after a successful checkout, proving the payment actually happened and
-// wasn't forged client-side. Used by orderController.placeOrder.
-exports.verifyRazorpaySignature = ({ razorpayOrderId, razorpayPaymentId, razorpaySignature }) => {
-  if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) return false;
+// Proves a Razorpay payment is real, belongs to this user, and returns the
+// amount actually paid. Returns null if anything does not match.
+exports.verifyRazorpayPayment = async ({ razorpayOrderId, razorpayPaymentId, razorpaySignature }, userId) => {
+  if (![razorpayOrderId, razorpayPaymentId, razorpaySignature].every((v) => typeof v === "string" && v)) return null;
+  if (!process.env.RAZORPAY_KEY_SECRET) return null;
   const expected = crypto
     .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
     .update(`${razorpayOrderId}|${razorpayPaymentId}`)
     .digest("hex");
-  return expected === razorpaySignature;
+  if (expected !== razorpaySignature) return null;
+
+  const order = await razorpay.orders.fetch(razorpayOrderId);
+  if (order.notes?.userId !== userId.toString()) return null;
+  const payment = await razorpay.payments.fetch(razorpayPaymentId);
+  if (payment.order_id !== razorpayOrderId || !["captured", "authorized"].includes(payment.status)) return null;
+
+  return { gateway: "razorpay", orderId: razorpayOrderId, paymentId: razorpayPaymentId, amount: payment.amount / 100 };
 };
 
 // @route POST /api/payments/create-cashfree-order
@@ -131,21 +147,21 @@ exports.createCashfreeOrder = async (req, res) => {
   }
 };
 
-// Shared helper — used by orderController.placeOrder. Unlike Razorpay's
-// HMAC signature (verified locally), Cashfree's recommended server-side
-// check is to call back to their API and confirm a payment actually
-// succeeded for that order, rather than trust anything the client sends.
-exports.verifyCashfreePayment = async ({ cashfreeOrderId }) => {
-  if (!cashfreeOrderId) return { verified: false };
-  try {
-    const payments = await cashfreeRequest(`/orders/${cashfreeOrderId}/payments`, { method: "GET" });
-    const successfulPayment = Array.isArray(payments)
-      ? payments.find((p) => p.payment_status === "SUCCESS")
-      : null;
-    if (!successfulPayment) return { verified: false };
-    return { verified: true, cashfreePaymentId: String(successfulPayment.cf_payment_id) };
-  } catch (err) {
-    console.error("Cashfree payment verification failed:", err);
-    return { verified: false };
-  }
+// Unlike Razorpay's signature, Cashfree is checked by calling their API:
+// the order must be PAID and must have been created for this user.
+exports.verifyCashfreePayment = async ({ cashfreeOrderId }, userId) => {
+  if (typeof cashfreeOrderId !== "string" || !/^[A-Za-z0-9_-]+$/.test(cashfreeOrderId)) return null;
+  const order = await cashfreeRequest(`/orders/${cashfreeOrderId}`, { method: "GET" });
+  if (order.order_status !== "PAID" || order.customer_details?.customer_id !== userId.toString()) return null;
+
+  const payments = await cashfreeRequest(`/orders/${cashfreeOrderId}/payments`, { method: "GET" });
+  const paid = Array.isArray(payments) ? payments.find((p) => p.payment_status === "SUCCESS") : null;
+  if (!paid) return null;
+
+  return {
+    gateway: "cashfree",
+    orderId: cashfreeOrderId,
+    paymentId: String(paid.cf_payment_id),
+    amount: Number(order.order_amount),
+  };
 };

@@ -235,13 +235,13 @@ async function loadProducts() {
       .map(
         (p) => `
       <tr>
-        <td><img src="${p.image}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');"/></td>
-        <td style="font-size:20px;">${p.icon || "-"}</td>
-        <td>${p.name}</td>
-        <td>${p.category}</td>
+        <td><img src="${esc(p.image)}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');"/></td>
+        <td style="font-size:20px;">${esc(p.icon || "-")}</td>
+        <td>${esc(p.name)}</td>
+        <td>${esc(p.category)}</td>
         <td>₹${p.price}</td>
         <td>${p.stock}</td>
-        <td>${p.seller ? `<span style="background:var(--primary-light); color:var(--primary-dark); font-size:11.5px; font-weight:700; padding:4px 9px; border-radius:6px; white-space:nowrap;">👤 ${p.seller.name}</span>` : `<span style="color:var(--muted); font-size:12.5px;">Admin (Catalog)</span>`}</td>
+        <td>${p.seller ? `<span style="background:var(--primary-light); color:var(--primary-dark); font-size:11.5px; font-weight:700; padding:4px 9px; border-radius:6px; white-space:nowrap;">👤 ${esc(p.seller.name)}</span>` : `<span style="color:var(--muted); font-size:12.5px;">Admin (Catalog)</span>`}</td>
         <td>
           <span class="action-link" onclick="editProduct('${p._id}')">Edit</span>
           <span class="action-link danger" onclick="deleteProduct('${p._id}')">Delete</span>
@@ -325,7 +325,7 @@ async function saveProduct() {
     resetProductForm();
     loadProducts();
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -372,11 +372,11 @@ function renderOrdersTable(statusFilter) {
           (o) => `
       <tr>
         <td>#${o._id.slice(-6)}</td>
-        <td>${o.user ? `${o.user.name}<br><small>${o.user.email}</small>` : "N/A"}</td>
+        <td>${o.user ? `${esc(o.user.name)}<br><small>${esc(o.user.email)}</small>` : "N/A"}</td>
         <td>₹${o.totalAmount}</td>
         <td>
           <select class="status-select" onchange="updateOrderStatus('${o._id}', this.value)">
-            ${["pending", "processing", "shipped", "delivered", "cancelled", "returned"]
+            ${["pending", "processing", "shipped", "delivered", "cancelled", ...(o.status === "returned" ? ["returned"] : [])]
               .map((s) => `<option value="${s}" ${o.status === s ? "selected" : ""}>${s}</option>`)
               .join("")}
           </select>
@@ -404,7 +404,7 @@ function returnCellHtml(o) {
   }
   if (o.returnStatus === "requested") {
     return `
-      <span class="status-pill requested" title="${(o.returnReason || "").replace(/"/g, "&quot;")}">Requested</span>
+      <span class="status-pill requested" title="${esc(o.returnReason)}">Requested</span>
       <div style="margin-top:6px; display:flex; gap:6px;">
         <button class="btn" style="padding:4px 10px; font-size:12px;" onclick="decideReturn('${o._id}', 'approve')">Approve</button>
         <button class="btn btn-outline" style="padding:4px 10px; font-size:12px;" onclick="decideReturn('${o._id}', 'reject')">Reject</button>
@@ -447,7 +447,7 @@ function renderRecentOrders() {
           (o) => `
       <tr>
         <td>#${o._id.slice(-6)}</td>
-        <td>${o.user ? o.user.name : "N/A"}</td>
+        <td>${esc(o.user ? o.user.name : "N/A")}</td>
         <td>₹${o.totalAmount}</td>
         <td>${statusPillHtml(o.status)}</td>
       </tr>`
@@ -491,8 +491,8 @@ function renderUsersTable(roleFilter) {
         .map(
           (u) => `
       <tr>
-        <td>${u.name}</td>
-        <td>${u.email}</td>
+        <td>${esc(u.name)}</td>
+        <td>${esc(u.email)}</td>
         <td>${u.role}</td>
         <td>${new Date(u.createdAt).toLocaleDateString()}</td>
       </tr>`
@@ -529,8 +529,8 @@ function renderTopSellingProducts(products) {
             .map(
               (p) =>
                 body.id === "top-products-table-body"
-                  ? `<tr><td>${p.name || "Unknown"}</td><td>₹${p.price || "-"}</td><td>${p.unitsSold}</td><td>₹${p.revenue}</td></tr>`
-                  : `<tr><td>${p.name || "Unknown"}</td><td>${p.unitsSold}</td><td>₹${p.revenue}</td></tr>`
+                  ? `<tr><td>${esc(p.name || "Unknown")}</td><td>₹${p.price || "-"}</td><td>${p.unitsSold}</td><td>₹${p.revenue}</td></tr>`
+                  : `<tr><td>${esc(p.name || "Unknown")}</td><td>${p.unitsSold}</td><td>₹${p.revenue}</td></tr>`
             )
             .join("")
         : `<tr><td colspan="4">No sales data yet.</td></tr>`;
@@ -542,10 +542,10 @@ function renderAiRecommendations(topCategories, topSellingProducts) {
   if (!list) return;
   const tips = [];
   if (topSellingProducts && topSellingProducts[0]) {
-    tips.push(`Increase stock for <strong>${topSellingProducts[0].name}</strong> — it's your top seller.`);
+    tips.push(`Increase stock for <strong>${esc(topSellingProducts[0].name)}</strong> — it's your top seller.`);
   }
   if (topCategories && topCategories[0]) {
-    tips.push(`Launch more offers on <strong>${topCategories[0]._id || "your top category"}</strong>.`);
+    tips.push(`Launch more offers on <strong>${esc(topCategories[0]._id || "your top category")}</strong>.`);
   }
   tips.push("Promote your Electronics category — historically strong conversion.");
   tips.push("Create bundle deals to lift average order value.");
@@ -697,9 +697,9 @@ function renderCategoriesTable() {
         .map(
           (c) => `
       <tr>
-        <td style="font-size:20px;">${c.icon || "🏷️"}</td>
-        <td>${c.name}</td>
-        <td>${c.description || "-"}</td>
+        <td style="font-size:20px;">${esc(c.icon || "🏷️")}</td>
+        <td>${esc(c.name)}</td>
+        <td>${esc(c.description || "-")}</td>
         <td>${c.productCount}</td>
         <td><span class="action-link danger" onclick="deleteCategory('${c._id}')">Delete</span></td>
       </tr>`
@@ -726,7 +726,7 @@ async function saveCategory() {
     document.getElementById("cat-desc").value = "";
     loadCategories();
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -763,7 +763,7 @@ function renderBrandsTable() {
         .map(
           (b) => `
       <tr>
-        <td>${b.name}</td>
+        <td>${esc(b.name)}</td>
         <td>${b.productCount}</td>
         <td><span class="action-link danger" onclick="deleteBrand('${b._id}')">Delete</span></td>
       </tr>`
@@ -779,7 +779,7 @@ async function populateBrandDatalist() {
       allBrands = data.brands;
     }
     const list = document.getElementById("brand-list");
-    if (list) list.innerHTML = allBrands.map((b) => `<option value="${b.name}"></option>`).join("");
+    if (list) list.innerHTML = allBrands.map((b) => `<option value="${esc(b.name)}"></option>`).join("");
   } catch (err) {
     // non-critical
   }
@@ -801,7 +801,7 @@ async function saveBrand() {
     document.getElementById("brand-logo").value = "";
     loadBrands();
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -837,10 +837,10 @@ function renderReviewsTable() {
         .map(
           (r) => `
       <tr>
-        <td>${r.product?.name || "Deleted product"}</td>
-        <td>${r.user?.name || "Unknown"}</td>
+        <td>${esc(r.product?.name || "Deleted product")}</td>
+        <td>${esc(r.user?.name || "Unknown")}</td>
         <td>${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}</td>
-        <td>${(r.comment || "").slice(0, 80)}</td>
+        <td>${esc((r.comment || "").slice(0, 80))}</td>
         <td>${new Date(r.createdAt).toLocaleDateString()}</td>
         <td><span class="action-link danger" onclick="deleteReviewAdmin('${r._id}')">Delete</span></td>
       </tr>`
@@ -875,8 +875,8 @@ async function loadProductAnalytics() {
           .map(
             (p) => `
         <tr>
-          <td><span class="action-link" onclick="goToEditProduct('${p._id}')">${p.name}</span></td>
-          <td>${p.category}</td>
+          <td><span class="action-link" onclick="goToEditProduct('${p._id}')">${esc(p.name)}</span></td>
+          <td>${esc(p.category)}</td>
           <td>${p.views}</td>
           <td>${p.unitsSold}</td>
           <td>₹${p.revenue}</td>
@@ -907,7 +907,7 @@ async function loadSearchAnalytics() {
           .slice(0, 50)
           .map(
             (l) =>
-              `<tr><td>${l.query}</td><td>${l.resultsCount}${l.noExactMatch ? " (popular picks)" : ""}</td><td>${new Date(
+              `<tr><td>${esc(l.query)}</td><td>${l.resultsCount}${l.noExactMatch ? " (popular picks)" : ""}</td><td>${new Date(
                 l.createdAt
               ).toLocaleString()}</td></tr>`
           )
@@ -1057,7 +1057,7 @@ async function createCoupon() {
     );
     loadCoupons();
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -1120,7 +1120,7 @@ async function saveGeneralSettings() {
     await apiRequest("/settings", "PUT", payload, true);
     alertBox.innerHTML = `<div class="alert alert-success">Settings saved!</div>`;
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -1150,7 +1150,7 @@ async function savePaymentSettings() {
     await apiRequest("/settings", "PUT", payload, true);
     alertBox.innerHTML = `<div class="alert alert-success">Settings saved!</div>`;
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -1175,8 +1175,8 @@ function renderShippingZonesTable() {
         .map(
           (z, i) => `
       <tr>
-        <td><input value="${z.name || ""}" onchange="shippingZonesCache[${i}].name=this.value" /></td>
-        <td><input value="${(z.cities || []).join(", ")}" placeholder="e.g. Mumbai, Delhi (leave blank for catch-all)"
+        <td><input value="${esc(z.name || "")}" onchange="shippingZonesCache[${i}].name=this.value" /></td>
+        <td><input value="${esc((z.cities || []).join(", "))}" placeholder="e.g. Mumbai, Delhi (leave blank for catch-all)"
               onchange="shippingZonesCache[${i}].cities=this.value.split(',').map(c=>c.trim()).filter(Boolean)" /></td>
         <td><input type="number" value="${z.rate || 0}" onchange="shippingZonesCache[${i}].rate=parseFloat(this.value)||0" /></td>
         <td><input type="number" value="${z.etaDays || 0}" onchange="shippingZonesCache[${i}].etaDays=parseInt(this.value,10)||0" /></td>
@@ -1203,7 +1203,7 @@ async function saveShippingSettings() {
     await apiRequest("/settings", "PUT", { shippingZones: shippingZonesCache }, true);
     alertBox.innerHTML = `<div class="alert alert-success">Shipping settings saved!</div>`;
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 

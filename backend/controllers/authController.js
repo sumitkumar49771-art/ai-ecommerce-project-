@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 const { sendEmail } = require("../utils/emailService");
+const { escapeHtml } = require("../utils/escapeHtml");
 
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, {
@@ -158,7 +159,7 @@ exports.adminForgotPassword = async (req, res) => {
       to: user.email,
       subject: "Reset your ShopAI admin password",
       html: `
-        <p>Hi ${user.name},</p>
+        <p>Hi ${escapeHtml(user.name)},</p>
         <p>An admin password reset was requested from your authorised device. This link expires in 15 minutes.</p>
         <p><a href="${resetUrl}">${resetUrl}</a></p>
         <p>If you did not request this, ignore this email. Your password stays the same.</p>
@@ -374,7 +375,7 @@ exports.forgotPassword = async (req, res) => {
       to: user.email,
       subject: "Reset your ShopAI password",
       html: `
-        <p>Hi ${user.name},</p>
+        <p>Hi ${escapeHtml(user.name)},</p>
         <p>You requested a password reset. Click the link below to set a new password. This link expires in 30 minutes.</p>
         <p><a href="${resetUrl}">${resetUrl}</a></p>
         <p>If you didn't request this, you can safely ignore this email.</p>

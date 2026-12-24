@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Authorise Device - ShopAI Admin</title>
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="admin-auth">
+  <div class="form-card">
+    <div class="admin-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>ADMIN CONSOLE</div>
+    <h2 style="margin-bottom:4px;">Authorise this device</h2>
+    <p class="form-note" style="margin:0 0 16px;">Enter your device key to continue.</p>
+    <div id="alert-box"></div>
+    <p id="status" class="form-note" style="font-weight:600;"></p>
+
+    <form id="device-form">
+      <div class="form-group">
+        <label>Secret device key</label>
+        <input type="password" id="key" autocomplete="off" required />
+      </div>
+      <button class="btn" style="width:100%" type="submit">Authorise this device</button>
+    </form>
+
+    <p class="form-note" style="text-align:center;"><a href="#" id="remove-link">Remove authorisation from this device</a></p>
+    <p class="form-note" style="text-align:center;"><a href="admin-login.html">Go to Admin sign in</a></p>
+  </div>
+
+  <script>
+    var alertBox = document.getElementById("alert-box");
+    var statusEl = document.getElementById("status");
+
+    function hasKey() {
+      try { return !!localStorage.getItem("adminDeviceKey"); } catch (e) { return false; }
+    }
+    function refresh() {
+      statusEl.textContent = hasKey()
+        ? "Status: this device is authorised."
+        : "Status: this device is NOT authorised yet.";
+    }
+    function show(type, msg) {
+      alertBox.innerHTML = '<div class="alert alert-' + type + '">' + msg + "</div>";
+    }
+
+    document.getElementById("device-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var key = document.getElementById("key").value.trim();
+      if (key.length < 16) {
+        show("error", "That key looks too short. Please enter the full key.");
+        return;
+      }
+      try {
+        localStorage.setItem("adminDeviceKey", key);
+        document.getElementById("key").value = "";
+        show("success", "Done. This device is now authorised. You can sign in to the Admin Portal.");
+      } catch (e) {
+        show("error", "Could not save the key in this browser.");
+      }
+      refresh();
+    });
+
+    document.getElementById("remove-link").addEventListener("click", function (event) {
+      event.preventDefault();
+      try { localStorage.removeItem("adminDeviceKey"); } catch (e) {}
+      show("success", "Authorisation removed from this device.");
+      refresh();
+    });
+
+    refresh();
+  </script>
+  <script src="js/pw-toggle.js"></script>
+</body>
+</html>

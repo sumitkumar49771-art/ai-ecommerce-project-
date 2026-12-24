@@ -93,9 +93,9 @@ async function loadMyProducts() {
       .map(
         (p) => `
       <tr>
-        <td><img src="${p.image}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');"/></td>
-        <td>${p.name}</td>
-        <td>${p.category}</td>
+        <td><img src="${esc(p.image)}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');"/></td>
+        <td>${esc(p.name)}</td>
+        <td>${esc(p.category)}</td>
         <td>₹${p.price}</td>
         <td>${p.stock}</td>
         <td>${p.views || 0}</td>
@@ -107,9 +107,9 @@ async function loadMyProducts() {
       .map(
         (p) => `
       <tr>
-        <td><img src="${p.image}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');"/></td>
-        <td>${p.name}</td>
-        <td>${p.category}</td>
+        <td><img src="${esc(p.image)}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(p.name)}','${escJs(p.category)}');"/></td>
+        <td>${esc(p.name)}</td>
+        <td>${esc(p.category)}</td>
         <td>₹${p.price}</td>
         <td>${p.stock}</td>
         <td>${p.views || 0}</td>
@@ -122,7 +122,7 @@ async function loadMyProducts() {
       )
       .join("");
   } catch (err) {
-    const errorRow = `<tr><td colspan="8">Could not load your listings: ${err.message}</td></tr>`;
+    const errorRow = `<tr><td colspan="8">Could not load your listings: ${esc(err.message)}</td></tr>`;
     if (recentBody) recentBody.innerHTML = errorRow;
     if (listBody) listBody.innerHTML = errorRow;
   }
@@ -198,7 +198,7 @@ async function saveMyProduct() {
     resetMyProductForm();
     loadMyProducts();
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -239,7 +239,7 @@ async function loadEarnings() {
         (s) => `
       <tr>
         <td>${new Date(s.createdAt).toLocaleDateString("en-IN")}</td>
-        <td>${s.name}</td>
+        <td>${esc(s.name)}</td>
         <td>${s.quantity}</td>
         <td>₹${(s.price * s.quantity).toLocaleString("en-IN")}</td>
         <td style="color:var(--danger);">−₹${s.commissionAmount.toLocaleString("en-IN")}</td>
@@ -249,6 +249,6 @@ async function loadEarnings() {
       )
       .join("");
   } catch (err) {
-    body.innerHTML = `<tr><td colspan="7">Could not load earnings: ${err.message}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="7">Could not load earnings: ${esc(err.message)}</td></tr>`;
   }
 }

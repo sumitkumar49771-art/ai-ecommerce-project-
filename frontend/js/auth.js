@@ -30,7 +30,7 @@ async function handleRegister(event) {
     localStorage.setItem("userRole", data.role);
     window.location.href = "index.html";
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -101,7 +101,7 @@ async function handleLogin(event) {
     const redirect = new URLSearchParams(window.location.search).get("redirect");
     window.location.href = redirect || (data.role === "admin" ? "admin.html" : "index.html");
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -120,7 +120,7 @@ async function handleAdminOtp(event) {
     localStorage.setItem("userRole", data.role);
     window.location.href = "admin.html";
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }
 
@@ -134,10 +134,10 @@ async function handleForgotPassword(event) {
   btn.textContent = "Sending...";
   try {
     const data = await apiRequest("/auth/forgot-password", "POST", { email });
-    alertBox.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-success">${esc(data.message)}</div>`;
     btn.textContent = "Link Sent ✓";
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
     btn.disabled = false;
     btn.textContent = "Send Reset Link";
   }
@@ -171,6 +171,6 @@ async function handleResetPassword(event) {
     alertBox.innerHTML = `<div class="alert alert-success">Password reset! Redirecting...</div>`;
     setTimeout(() => (window.location.href = data.role === "admin" ? "admin.html" : "index.html"), 1200);
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
   }
 }

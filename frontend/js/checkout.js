@@ -150,7 +150,7 @@ async function loadCheckoutSummary() {
       .map(
         (i) => `
       <div style="display:flex; justify-content:space-between; font-size:14px; margin-bottom:8px;">
-        <span>${i.product.name} × ${i.quantity}</span>
+        <span>${esc(i.product.name)} × ${i.quantity}</span>
         <span>₹${i.product.price * i.quantity}</span>
       </div>`
       )
@@ -191,8 +191,8 @@ function renderAddresses() {
     <label class="address-option ${a._id === selectedAddressId ? "selected" : ""}">
       <input type="radio" name="saved-address" value="${a._id}" ${a._id === selectedAddressId ? "checked" : ""} onchange="selectAddress('${a._id}')" />
       <div>
-        <strong>${a.label}</strong> — ${a.fullName} (${a.phone})<br />
-        <span style="color:var(--muted); font-size:13px;">${a.addressLine}, ${a.city}, ${a.state} - ${a.pincode}</span>
+        <strong>${esc(a.label)}</strong> — ${esc(a.fullName)} (${esc(a.phone)})<br />
+        <span style="color:var(--muted); font-size:13px;">${esc(a.addressLine)}, ${esc(a.city)}, ${esc(a.state)} - ${esc(a.pincode)}</span>
       </div>
       <span class="action-link danger" onclick="event.preventDefault(); deleteSavedAddress('${a._id}')">Remove</span>
     </label>`
@@ -341,7 +341,7 @@ async function handleCheckout() {
           : await payWithRazorpay(shippingAddress.city, appliedCouponCode);
     } catch (err) {
       const msg = err.message || "Payment was cancelled or failed.";
-      alertBox.innerHTML = `<div class="alert alert-error">${msg}</div>`;
+      alertBox.innerHTML = `<div class="alert alert-error">${esc(msg)}</div>`;
       alertBox.scrollIntoView({ behavior: "smooth", block: "center" });
       showToast(msg, "error");
       btn.disabled = false;
@@ -364,7 +364,7 @@ async function handleCheckout() {
     showToast("Order placed!", "success");
     setTimeout(() => (window.location.href = `orders.html?highlight=${order._id}`), 1000);
   } catch (err) {
-    alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`;
+    alertBox.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
     btn.disabled = false;
     btn.textContent = "Place Order";
   }

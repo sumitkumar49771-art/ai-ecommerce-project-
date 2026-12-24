@@ -225,6 +225,17 @@ exports.getProductDealScore = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+// Reads a budget such as "budget 1500", "under 2000" or "1500 tak".
+function getBudget(text) {
+  const t = text.replace(/,/g, "");
+  const m =
+    t.match(/(?:budget|under|below|within|upto|up to)\D{0,10}(\d{2,7})/) ||
+    t.match(/(\d{2,7})\s*(?:tak|ke andar|budget)/);
+  return m ? Number(m[1]) : null;
+}
+
+const CHAT_STOP_WORDS = ["who", "likes", "like", "need", "budget", "gift", "birthday", "brother", "sister", "friend"];
+
 // Calls a chat-completion LLM API for a natural-language shopping assistant.
 // Prefers Groq if configured (free-tier, no quota issues); otherwise falls
 // back to OpenAI. Returns null on any failure so the caller can fall back
@@ -239,7 +250,7 @@ async function callLLM(message, contextProduct, catalogSample) {
   // Groq is preferred (free-tier, no quota issues); OpenAI is only used as
   // a fallback if no Groq key is configured.
   const provider = groqKey
-    ? { url: "https://api.groq.com/openai/v1/chat/completions", key: groqKey, model: "llama-3.1-8b-instant", name: "Groq" }
+    ? { url: "https://api.groq.com/openai/v1/chat/completions", key: groqKey, model: "openai/gpt-oss-20b", name: "Groq" }
     : { url: "https://api.openai.com/v1/chat/completions", key: openaiKey, model: "gpt-4o-mini", name: "OpenAI" };
 
   const systemPrompt = `You are ShopAI's friendly shopping assistant for an e-commerce store.
@@ -268,7 +279,8 @@ Never invent prices, stock, or facts not given to you above.`;
           { role: "system", content: systemPrompt },
           { role: "user", content: message },
         ],
-        max_tokens: 150,
+        max_tokens: 800,
+        ...(provider.name === "Groq" && { reasoning_effort: "low" }),
         temperature: 0.6,
       }),
       signal: controller.signal,
@@ -321,7 +333,7 @@ exports.chatbot = async (req, res) => {
         const words = lower
           .replace(/[^a-z0-9\s]/gi, " ")
           .split(/\s+/)
-          .filter((w) => w.length > 2 && !FILLER_KEYWORDS.has(w));
+          .filter((w) => w.length > 2 && !FILLER_KEYWORDS.has(w) && !CHAT_STOP_WORDS.includes(w) && !/^\d+$/.test(w));
         const keywordMatches = words.length > 0 ? await findBestMatches(words, 6) : [];
 
         const seen = new Set();
@@ -333,6 +345,15 @@ exports.chatbot = async (req, res) => {
             return true;
           })
           .slice(0, 10);
+
+        // Never offer the AI products above the shopper's budget.
+        const budget = getBudget(lower);
+        if (budget) {
+          catalogSample = catalogSample.filter((p) => p.price <= budget);
+          if (catalogSample.length === 0) {
+            catalogSample = await Product.find({ price: { $lte: budget } }).sort({ rating: -1 }).limit(6).select("name price").lean();
+          }
+        }
       }
       const llmReply = await callLLM(message, contextProduct, catalogSample);
       if (llmReply) {
@@ -453,13 +474,17 @@ exports.chatbot = async (req, res) => {
         "show", "find", "get", "want", "looking", "for", "please", "can", "i",
         "hai", "ka", "ke", "ki", "mujhe", "koi", "kuch", "hain", "please", "kya",
         ...FILLER_KEYWORDS,
+        ...CHAT_STOP_WORDS,
       ]);
       const words = lower
         .replace(/[^a-z0-9\s]/gi, " ")
         .split(/\s+/)
-        .filter((w) => w.length > 2 && !stopWords.has(w));
+        .filter((w) => w.length > 2 && !stopWords.has(w) && !/^\d+$/.test(w));
 
-      const matches = await findBestMatches(words, 3);
+      const budget = getBudget(lower);
+      let matches = await findBestMatches(words, 6);
+      if (budget) matches = matches.filter((p) => p.price <= budget);
+      matches = matches.slice(0, 3);
 
       reply =
         matches.length > 0

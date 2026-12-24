@@ -27,9 +27,9 @@ async function loadCart() {
       .map(
         (item) => `
       <div class="cart-item">
-        <img src="${item.product.image}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(item.product.name)}','${escJs(item.product.category)}');" />
+        <img src="${esc(item.product.image)}" onerror="this.onerror=null;this.src=placeholderImage('${escJs(item.product.name)}','${escJs(item.product.category)}');" />
         <div class="cart-item-info">
-          <h3>${item.product.name}</h3>
+          <h3>${esc(item.product.name)}</h3>
           <p>₹${item.product.price}</p>
         </div>
         <div class="qty-controls">
@@ -85,10 +85,10 @@ function orderTrackingHTML(order) {
         : order.refundStatus === "pending"
         ? ` — Refund pending, our team will process it shortly`
         : "";
-    return `<div class="tracking-cancelled">❌ Order Cancelled ${order.cancelReason ? `— ${order.cancelReason}` : ""}${refundLine}</div>`;
+    return `<div class="tracking-cancelled">❌ Order Cancelled ${order.cancelReason ? `— ${esc(order.cancelReason)}` : ""}${refundLine}</div>`;
   }
   if (order.status === "returned") {
-    return `<div class="tracking-cancelled">↩️ Order Returned — Refund of ₹${order.refundAmount ?? order.totalAmount} completed</div>`;
+    return `<div class="tracking-cancelled">↩️ Order Returned — ${order.refundStatus === "refunded" ? `Refund of ₹${order.refundAmount ?? order.totalAmount} completed` : "Refund pending, our team will process it shortly"}</div>`;
   }
   const currentIndex = ORDER_STEPS.indexOf(order.status);
   const labels = { pending: "Order Placed", processing: "Processing", shipped: "Shipped", delivered: "Delivered" };
@@ -136,7 +136,7 @@ function orderTimelineDetailHTML(order) {
           hour: "numeric",
           minute: "2-digit",
         })}</div>
-        ${h.note ? `<div class="timeline-entry-note">${h.note}</div>` : ""}
+        ${h.note ? `<div class="timeline-entry-note">${esc(h.note)}</div>` : ""}
       </div>`
     )
     .join("");
@@ -214,13 +214,13 @@ async function loadOrders() {
             ${orderTimelineDetailHTML(o)}
           </div>
 
-          <p style="margin-top:10px;">Items: ${o.items.map((i) => `${i.name} ×${i.quantity}`).join(", ")}</p>
+          <p style="margin-top:10px;">Items: ${o.items.map((i) => `${esc(i.name)} ×${i.quantity}`).join(", ")}</p>
           <p style="font-size:13px; color:var(--muted);">Payment: ${o.paymentMethod} ${o.isPaid ? "(Paid)" : "(Pending)"}</p>
           ${
             o.shippingCost !== undefined
               ? `<p style="font-size:13px; color:var(--muted);">Subtotal: ₹${o.itemsSubtotal ?? o.totalAmount - o.shippingCost} + Shipping: ${
                   o.shippingCost === 0 ? "FREE" : "₹" + o.shippingCost
-                }${o.shippingZoneName ? ` (${o.shippingZoneName})` : ""}</p>`
+                }${o.shippingZoneName ? ` (${esc(o.shippingZoneName)})` : ""}</p>`
               : ""
           }
           <p><strong>Total: ₹${o.totalAmount}</strong></p>

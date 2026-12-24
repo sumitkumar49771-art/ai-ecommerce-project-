@@ -1,9 +1,14 @@
 const Cart = require("../models/Cart");
+const Product = require("../models/Product");
+const { getValidCart } = require("../utils/cartItems");
+
+const isValidQty = (q) => Number.isInteger(q) && q > 0 && q <= 100;
+const badQty = { message: "Quantity must be a whole number between 1 and 100" };
 
 // @route GET /api/cart
 exports.getCart = async (req, res) => {
   try {
-    let cart = await Cart.findOne({ user: req.user._id }).populate("items.product");
+    let cart = await getValidCart(req.user._id);
     if (!cart) cart = await Cart.create({ user: req.user._id, items: [] });
     res.json(cart);
   } catch (error) {
@@ -15,10 +20,20 @@ exports.getCart = async (req, res) => {
 exports.addToCart = async (req, res) => {
   try {
     const { productId, quantity = 1 } = req.body;
-    let cart = await Cart.findOne({ user: req.user._id });
+    if (!isValidQty(quantity)) return res.status(400).json(badQty);
+    const product = await Product.findById(productId);
+    if (!product) return res.status(404).json({ message: "Product not found" });
+
+    let cart = await getValidCart(req.user._id);
     if (!cart) cart = await Cart.create({ user: req.user._id, items: [] });
 
-    const existingItem = cart.items.find((i) => i.product.toString() === productId);
+    const existingItem = cart.items.find((i) => i.product._id.toString() === productId);
+    const newQuantity = (existingItem?.quantity || 0) + quantity;
+    if (!isValidQty(newQuantity)) return res.status(400).json(badQty);
+    if (newQuantity > product.stock) {
+      return res.status(400).json({ message: `Only ${product.stock} left in stock` });
+    }
+
     if (existingItem) {
       existingItem.quantity += quantity;
     } else {
@@ -37,6 +52,7 @@ exports.addToCart = async (req, res) => {
 exports.updateCartItem = async (req, res) => {
   try {
     const { quantity } = req.body;
+    if (!isValidQty(quantity)) return res.status(400).json(badQty);
     const cart = await Cart.findOne({ user: req.user._id });
     if (!cart) return res.status(404).json({ message: "Cart not found" });
 
