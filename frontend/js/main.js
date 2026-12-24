@@ -66,14 +66,14 @@ async function renderNavbar() {
       <a href="#" onclick="toggleDarkMode(); return false;" title="Toggle dark mode" id="dark-mode-toggle"></a>
       ${
         loggedIn
-          ? `<a href="wishlist.html">♡ Wishlist <span class="badge" id="wishlist-count" style="display:none;">0</span></a>`
+          ? `<a href="wishlist.html">${ICON_HEART} Wishlist <span class="badge" id="wishlist-count" style="display:none;">0</span></a>`
           : ""
       }
-      <a href="cart.html">🛒 Cart <span class="badge" id="cart-count" style="display:none;">0</span></a>
+      <a href="cart.html">${ICON_CART} Cart <span class="badge" id="cart-count" style="display:none;">0</span></a>
       ${
         loggedIn
           ? `<a href="sell.html">${ICON_SELL} Sell</a>
-             <a href="orders.html">👤 My Orders</a>
+             <a href="orders.html">${ICON_USER} My Orders</a>
              ${isAdmin() ? `<a href="admin.html" class="badge">⚙ Admin</a>` : ""}
              <a href="#" onclick="logout()" class="btn btn-outline">Logout</a>`
           : `<a href="login.html" class="btn btn-outline">Login</a>
@@ -691,6 +691,10 @@ function navIcon(paths) {
 const ICON_SUN = navIcon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
 const ICON_MOON = navIcon('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>');
 const ICON_SELL = navIcon('<path d="M3 9l1.5-5h15L21 9"/><path d="M3 9c0 4 6 4 6 0 0 4 6 4 6 0 0 4 6 4 6 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/>');
+
+const ICON_HEART = navIcon('<path d="M12 20.5S3.5 15.5 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.500 2.9c0 6.2-8.5 11.2-8.5 11.2z"/>');
+const ICON_CART = navIcon('<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 12h11.2L21 7H6"/>');
+const ICON_USER = navIcon('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>');
 
 function applyDarkModePreference() {
   const isDark = localStorage.getItem("darkMode") === "true";

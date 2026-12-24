@@ -1416,21 +1416,23 @@ body.dark-mode .btn-outline { color: #93bbf0; border-color: #93bbf0; }
 
 #nav-logo span { color: #f2b84b !important; }
 
-/* ============ Dark mode: neutral graphite ============ */
+/* ============ Dark mode: midnight blue ============ */
 body.dark-mode {
-  --bg: #111315;
-  --card-bg: #1a1d21;
-  --card-bg-alt: #22262c;
-  --text: #e6e8eb;
-  --muted: #9ba3ad;
-  --border: #2e333a;
-  --primary-light: #232a36;
+  --bg: #0a1020;
+  --card-bg: #121b30;
+  --card-bg-alt: #18233d;
+  --text: #f1f5f9;
+  --muted: #a5b4cc;
+  --border: #26344f;
+  --primary-light: #1c2b4d;
 }
-body.dark-mode .topbar { background: #0c0e10; }
-body.dark-mode .navbar, body.dark-mode .navbar-categories { background: #16191d; border-color: #2e333a; }
-body.dark-mode .hero-banner { background: linear-gradient(120deg, #1a1e24, #222a35); border: 1px solid #2e333a; }
-body.dark-mode .hero-banner-blob { background: rgba(255,255,255,0.03); }
-body.dark-mode .hero-banner-eyebrow { color: #c9ced6; }
-body.dark-mode .site-footer { background: #0c0e10; color: #9ba3ad; }
-body.dark-mode #ai-chat-button, body.dark-mode .chat-header { background: #22262c; }
-body.dark-mode:has(.form-card) { background: #111315; }
+body.dark-mode .topbar { background: #070c18; }
+body.dark-mode .navbar { background: #0f1830; border-color: #26344f; }
+body.dark-mode .navbar-categories { background: #121d38; border-color: #26344f; }
+body.dark-mode .hero-banner { background: linear-gradient(115deg, #14234a 0%, #1d3b80 60%, #2a52ad 100%); border: 1px solid #31498a; box-shadow: 0 18px 40px rgba(3,8,22,0.55); }
+body.dark-mode .hero-banner-blob { background: rgba(255,255,255,0.07); }
+body.dark-mode .hero-banner-eyebrow { color: #dbe7ff; }
+body.dark-mode .hero-banner-cta .btn:not(.btn-outline-light) { background: #f2b84b; color: #14234a; }
+body.dark-mode .site-footer { background: #070c18; color: #a5b4cc; }
+body.dark-mode #ai-chat-button, body.dark-mode .chat-header { background: #1d3b80; }
+body.dark-mode:has(.form-card) { background: linear-gradient(135deg, #0a1020, #172a57); }
